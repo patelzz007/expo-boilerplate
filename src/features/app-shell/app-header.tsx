@@ -20,6 +20,7 @@ import { usePageHeaderProgress, type PageHeaderScroll } from "../../lib/page-hea
 import { ROUTES } from "../../runtime/routes";
 import { useAppDrawerCommands } from "../app-drawer/facade";
 import { screenHeadingOf } from "../navigation/app-screens";
+import { AppCommandPalette } from "../navigation/app-command-palette";
 import { isTabRoot } from "../navigation/drawer-destinations";
 import { headerTitleDriftOf } from "../navigation/header-transition";
 
@@ -54,8 +55,17 @@ export function AppHeader({ scroll, onHeightChange, onCollapseDistanceChange }: 
     router.back();
   }, [router]);
   const openNotifications = React.useCallback((): void => {
-    router.push(ROUTES.notifications);
+    // `withAnchor`: the Settings tab's first screen goes underneath, as the drawer opens its screens, so
+    // "back" and a press on the Settings tab land on Settings, not on a stack holding only Notifications.
+    router.push(ROUTES.notifications, { withAnchor: true });
   }, [router]);
+  const [paletteOpen, setPaletteOpen] = React.useState(false);
+  const openPalette = React.useCallback((): void => {
+    setPaletteOpen(true);
+  }, []);
+  const closePalette = React.useCallback((): void => {
+    setPaletteOpen(false);
+  }, []);
   const unreadNotifications = useUnreadNotifications();
   const heading = screenHeadingOf(pathname);
 
@@ -73,6 +83,7 @@ export function AppHeader({ scroll, onHeightChange, onCollapseDistanceChange }: 
         onMenu={drawer.opened}
         onBack={goBack}
         onNotifications={openNotifications}
+        onSearch={openPalette}
         notificationCount={unreadNotifications}
         topInset={insets.top}
         progress={progress}
@@ -81,6 +92,7 @@ export function AppHeader({ scroll, onHeightChange, onCollapseDistanceChange }: 
         onCollapseDistanceChange={onCollapseDistanceChange}
         testID="app-header"
       />
+      <AppCommandPalette visible={paletteOpen} onClose={closePalette} />
     </>
   );
 }

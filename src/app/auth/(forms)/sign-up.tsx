@@ -9,14 +9,14 @@ import { SignupSchema, type SignupInput } from "@/shared";
 import { useRouter } from "expo-router";
 import * as React from "react";
 
-import { AuthPage } from "../../components/auth-page";
+import { AuthPage } from "../../../components/auth-page";
 import { Button } from "@/ui/components/button";
 import { TextField } from "@/ui/components/text-field";
 import { TextLink } from "@/ui/components/text-link";
-import { simulateRequest } from "../../contexts/identity/auth/demo-sign-in";
-import { useSessionCommands } from "../../features/session/facade";
-import { visibleFieldError } from "../../lib/form";
-import { ROUTES } from "../../runtime/routes";
+import { simulateRequest } from "../../../contexts/identity/auth/demo-sign-in";
+import { NO_CAPABILITIES, useSessionCommands } from "../../../features/session/facade";
+import { visibleFieldError } from "../../../lib/form";
+import { ROUTES } from "../../../runtime/routes";
 
 const EMPTY_SIGNUP: SignupInput = { fullName: "", email: "", password: "" };
 
@@ -32,7 +32,7 @@ export default function SignUpScreen(): React.JSX.Element {
       const input = SignupSchema.parse(value);
       setPending(true);
       await simulateRequest();
-      session.signIn({ fullName: input.fullName, email: input.email });
+      session.signIn({ fullName: input.fullName, email: input.email, capabilities: NO_CAPABILITIES });
     },
   });
   const submit = React.useCallback((): void => {

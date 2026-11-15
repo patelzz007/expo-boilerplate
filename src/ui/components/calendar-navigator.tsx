@@ -71,7 +71,7 @@ export const calendarChoiceVariants = cva("h-10 w-full items-center justify-cent
 });
 
 /** A month's or year's text in the lists: on the filled circle, choosable, or out of range. */
-export const calendarChoiceLabelVariants = cva("text-sm tabular-nums", {
+export const calendarChoiceLabelVariants = cva("text-body tabular-nums", {
   variants: {
     state: {
       selected: "font-sans-semibold text-primary-foreground",
@@ -266,8 +266,8 @@ const ViewToggle = React.memo(function ViewToggle({
       accessibilityState={accessibilityState}
       onPress={onPress}
       className={calendarViewToggleVariants({ expanded })}>
-      <Text className="font-sans-semibold text-base text-foreground">{text}</Text>
-      <Icon icon={expanded ? ChevronUpIcon : ChevronDownIcon} size="sm" colorClassName="accent-muted-foreground" />
+      <Text className="font-sans-semibold text-body-lg text-foreground">{text}</Text>
+      <Icon icon={expanded ? ChevronUpIcon : ChevronDownIcon} size="sm" colorClassName="accent-icon" />
     </Pressable>
   );
 });

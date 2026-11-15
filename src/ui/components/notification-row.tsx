@@ -2,8 +2,8 @@
 // picture on the left (who it is from, with a small glyph on its corner saying
 // what kind of notice it is — or the glyph alone, large, when it is from the
 // app itself), the title in bold running into the message, and how long ago
-// under it. An unread one is tinted, its time in the brand colour, with a dot
-// at the end. The whole row is one button (open it); `trailing` holds the
+// under it. An unread one sits on the card's surface, its time and a dot at its end in the link colour,
+// and a read one lies flat on the page. The whole row is one button (open it); `trailing` holds the
 // row's own menu ("…"), outside that button so the two never swallow each
 // other's taps.
 //
@@ -21,15 +21,15 @@ import { Icon, type LucideIcon } from "./icon";
 import { iconTileGlyphVariants, iconTileVariants, type IconTileTone } from "./icon-tile";
 import { RelativeTime, SHORT_RELATIVE_TIME_LABELS, formatRelativeTime } from "./relative-time";
 
-export const notificationRowVariants = cva("flex-row items-center rounded-xl pe-1", {
+export const notificationRowVariants = cva("rounded-card", {
   variants: {
-    /** An unread notice is tinted, so the new ones stand out of a long list at a glance. */
-    unread: { true: "bg-primary/10", false: "" },
+    /** An unread notice is lifted onto the card's surface, so the new ones stand out of a long list at a glance without tinting the page. */
+    unread: { true: "bg-card", false: "" },
   },
   defaultVariants: { unread: false },
 });
 
-export const notificationRowMessageVariants = cva("font-sans text-base leading-snug", {
+export const notificationRowMessageVariants = cva("font-sans text-body leading-snug", {
   variants: {
     unread: { true: "text-foreground", false: "text-muted-foreground" },
   },
@@ -38,14 +38,17 @@ export const notificationRowMessageVariants = cva("font-sans text-base leading-s
 
 export const notificationRowTimeVariants = cva("", {
   variants: {
-    unread: { true: "font-sans-semibold text-primary", false: "" },
+    unread: { true: "text-link", false: "" },
   },
   defaultVariants: { unread: false },
 });
 
+/** The title and message share two lines: a list row is a preview, the opened notice shows it all. */
+const MESSAGE_LINES = 2;
+
 /** The corner glyph's solid fill per tone, and its glyph's colour on it. */
 export const notificationRowBadgeVariants = cva(
-  "absolute -right-1 -bottom-1 size-7 items-center justify-center rounded-full border-2 border-background",
+  "absolute -right-1 -bottom-1 size-5 items-center justify-center rounded-full border-2 border-background",
   {
     variants: {
       tone: {
@@ -104,6 +107,8 @@ export interface NotificationRowProps {
   readonly onPress: (event: GestureResponderEvent) => void;
   /** The row's own controls, after it (its "…" menu). */
   readonly trailing?: React.ReactNode;
+  /** What came with it (a photo, a file), under the message and inside the row's surface. */
+  readonly media?: React.ReactNode;
   /** Spoken before an unread row's message ("Unread"). */
   readonly unreadLabel?: string;
   readonly accessibilityHint?: string;
@@ -128,6 +133,7 @@ export const NotificationRow = React.memo(
       unread,
       onPress,
       trailing,
+      media,
       unreadLabel = DEFAULT_UNREAD_LABEL,
       accessibilityHint,
       className,
@@ -139,35 +145,38 @@ export const NotificationRow = React.memo(
     const when = formatRelativeTime(createdAt, now, SHORT_RELATIVE_TIME_LABELS);
     return (
       <View ref={ref} testID={testID} className={cn(notificationRowVariants({ unread }), className)}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={unread ? `${unreadLabel}. ${message}. ${when}` : `${message}. ${when}`}
-          accessibilityHint={accessibilityHint}
-          onPress={onPress}
-          testID={testID === undefined ? undefined : `${testID}-open`}
-          className="flex-1 flex-row items-center gap-3 py-2.5 ps-3 active:opacity-70">
-          <Leading sender={sender} icon={icon} tone={tone} />
-          <View className="flex-1 gap-0.5">
-            <Text numberOfLines={3} className={notificationRowMessageVariants({ unread })}>
-              <Text className="font-sans-semibold text-foreground">{title}</Text> {body}
-            </Text>
-            <RelativeTime
-              value={createdAt}
-              now={now}
-              locale={locale}
-              labels={SHORT_RELATIVE_TIME_LABELS}
-              size="sm"
-              className={notificationRowTimeVariants({ unread })}
-            />
-          </View>
-          {unread ? (
-            <View
-              className="size-3 rounded-full bg-primary"
-              testID={testID === undefined ? undefined : `${testID}-unread`}
-            />
-          ) : null}
-        </Pressable>
-        {trailing}
+        <View className="flex-row items-center pe-1">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={unread ? `${unreadLabel}. ${message}. ${when}` : `${message}. ${when}`}
+            accessibilityHint={accessibilityHint}
+            onPress={onPress}
+            testID={testID === undefined ? undefined : `${testID}-open`}
+            className="flex-1 flex-row items-center gap-3 py-3 ps-3 active:opacity-70">
+            <Leading sender={sender} icon={icon} tone={tone} />
+            <View className="flex-1 gap-0.5">
+              <Text numberOfLines={MESSAGE_LINES} className={notificationRowMessageVariants({ unread })}>
+                <Text className="font-sans-semibold text-foreground">{title}</Text> {body}
+              </Text>
+              <RelativeTime
+                value={createdAt}
+                now={now}
+                locale={locale}
+                labels={SHORT_RELATIVE_TIME_LABELS}
+                size="sm"
+                className={notificationRowTimeVariants({ unread })}
+              />
+            </View>
+            {unread ? (
+              <View
+                className="size-2.5 rounded-full bg-link"
+                testID={testID === undefined ? undefined : `${testID}-unread`}
+              />
+            ) : null}
+          </Pressable>
+          {trailing}
+        </View>
+        {media === undefined ? null : <View className="ps-17 pe-3 pb-3">{media}</View>}
       </View>
     );
   })
@@ -186,16 +195,16 @@ function Leading({ sender, icon, tone }: LeadingProps): React.JSX.Element {
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        className={cn(iconTileVariants({ tone, size: "lg" }), "size-14 rounded-full")}>
-        <Icon icon={icon} size="lg" colorClassName={iconTileGlyphVariants({ tone })} />
+        className={cn(iconTileVariants({ tone, size: "md" }), "size-11 rounded-full")}>
+        <Icon icon={icon} size="md" colorClassName={iconTileGlyphVariants({ tone })} />
       </View>
     );
   }
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Avatar name={sender.name} imageUrl={sender.imageUrl} size="lg" />
+      <Avatar name={sender.name} imageUrl={sender.imageUrl} size="row" />
       <View className={notificationRowBadgeVariants({ tone })}>
-        <Icon icon={icon} size="sm" colorClassName={BADGE_GLYPH_COLOR[tone]} />
+        <Icon icon={icon} size="xs" colorClassName={BADGE_GLYPH_COLOR[tone]} />
       </View>
     </View>
   );

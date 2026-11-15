@@ -6,6 +6,7 @@
 // screen prints none regardless). In development it points to the README.
 
 import * as React from "react";
+import { withRootGate } from "../runtime/root-navigator";
 
 import { Alert } from "@/ui/components/alert";
 import { Card } from "@/ui/components/card";
@@ -16,7 +17,7 @@ import { useConfigIssue } from "../runtime/runtime-context";
 /** Where the variables are explained (development builds only). */
 export const CONFIG_HELP_PATH = "README.md → Configuration";
 
-export default function ConfigErrorScreen(): React.JSX.Element {
+function ConfigErrorScreen(): React.JSX.Element {
   const issue = useConfigIssue();
   return (
     <Screen
@@ -35,3 +36,5 @@ export default function ConfigErrorScreen(): React.JSX.Element {
     </Screen>
   );
 }
+
+export default withRootGate(["config-error"], ConfigErrorScreen);

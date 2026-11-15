@@ -1,0 +1,24 @@
+# Opens the boilerplate in Expo Go from this machine's Metro and makes sure it is signed in. A signed-out
+# app signs in with the "Super Admin" demo login (there is no API: it starts a local demo session).
+appId: ${APP_ID}
+---
+- launchApp:
+    stopApp: false
+- openLink:
+    link: "exp://127.0.0.1:${METRO_PORT}"
+    autoVerify: false
+# The first open bundles the app in Metro: give it time.
+- extendedWaitUntil:
+    visible:
+      id: "app-header|sign-in-email"
+    timeout: 120000
+- runFlow:
+    when:
+      visible:
+        id: "sign-in-email"
+    commands:
+      - tapOn: "Super Admin"
+- extendedWaitUntil:
+    visible:
+      id: "app-header"
+    timeout: 20000

@@ -63,8 +63,8 @@ export function ComparisonBars({
             accessible
             accessibilityLabel={`${item.label}: ${item.currentLabel}, ${previousName} ${item.previousLabel}, ${item.changeLabel}`}>
             <View className="flex-row items-baseline gap-3">
-              <Text className="flex-1 font-sans-medium text-sm text-foreground">{item.label}</Text>
-              <Text className="font-sans text-xs text-muted-foreground">{item.changeLabel}</Text>
+              <Text className="flex-1 font-sans-medium text-body text-foreground">{item.label}</Text>
+              <Text className="font-sans text-caption text-muted-foreground">{item.changeLabel}</Text>
             </View>
             <ComparisonBar
               percent={top > 0 ? (item.current / top) * FULL_PERCENT : 0}
@@ -92,7 +92,7 @@ function LegendKey({ label, fillClassName }: LegendKeyProps): React.JSX.Element 
   return (
     <View className="flex-row items-center gap-1.5">
       <View className={`size-2.5 rounded-full ${fillClassName}`} />
-      <Text className="font-sans text-sm text-muted-foreground">{label}</Text>
+      <Text className="font-sans text-body text-muted-foreground">{label}</Text>
     </View>
   );
 }
@@ -116,7 +116,7 @@ function ComparisonBar({ percent, valueLabel, fillClassName }: ComparisonBarProp
         <View style={barStyle} className={`basis-0 rounded-full ${fillClassName}`} />
         <View style={restStyle} className="basis-0" />
       </View>
-      <Text className="w-24 text-right font-sans text-xs text-foreground" numberOfLines={1}>
+      <Text className="w-24 text-right font-sans text-caption text-foreground" numberOfLines={1}>
         {valueLabel}
       </Text>
     </View>

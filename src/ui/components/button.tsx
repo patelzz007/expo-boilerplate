@@ -1,6 +1,12 @@
 // A pressable action. Data-agnostic and controlled: the caller says what it
 // does (`label`), what happens (`onPress`) and whether it is busy or
 // disabled. Variants, sizes and states come from CVA over design tokens only.
+//
+// The mobile visual spec (owner, 2026-11-15): 48 pt tall, 20 pt side padding,
+// 10 pt corners (`rounded-button`), a 15 pt semibold label (`text-button`), an
+// 18 pt glyph 8 pt from it. Solid buttons darken while pressed
+// (`primary-pressed`) instead of fading; a disabled solid button takes the
+// `disabled` fill. Secondary buttons are the soft surface, not a second solid.
 
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
@@ -18,17 +24,22 @@ import { cn } from "../lib/cn";
 import { isInactiveState, resolveControlState } from "../lib/control-state";
 import { Icon, type LucideIcon } from "./icon";
 
-export const buttonVariants = cva("flex-row items-center justify-center gap-2 active:opacity-80", {
+export const buttonVariants = cva("flex-row items-center justify-center gap-2", {
   variants: {
     variant: {
-      primary: "bg-primary",
-      secondary: "border border-border bg-card",
-      destructive: "bg-destructive",
-      ghost: "bg-transparent",
+      /** The one solid action: slate in light, white in dark (`primary`), one step deeper while pressed. */
+      primary: "bg-primary active:bg-primary-pressed",
+      /** A second action beside the solid one: the soft surface (owner, 2026-11-15), the selected fill while pressed. */
+      secondary: "bg-secondary active:bg-surface-selected",
+      // The lesser action beside a solid one, or a quiet utility: Cancel, Load more, Retry.
+      outline: "border border-input bg-transparent active:bg-surface-selected",
+      // Destructive buttons stay solid red (owner, 2026-11-15).
+      destructive: "bg-destructive active:opacity-80",
+      ghost: "bg-transparent active:bg-surface-selected",
     },
     /** `md`: a form's or a screen's action. `sm`: a compact pill beside other content; its touch area still reaches 44 pt. */
     size: {
-      md: "min-h-11 rounded-lg px-4 py-3",
+      md: "min-h-12 rounded-button px-5 py-3",
       sm: "min-h-9 rounded-full px-3.5 py-1.5",
     },
     state: {
@@ -38,18 +49,24 @@ export const buttonVariants = cva("flex-row items-center justify-center gap-2 ac
       error: "border border-destructive",
     },
   },
+  compoundVariants: [
+    // A disabled solid button takes the spec's `disabled` fill rather than a faded colour.
+    { variant: ["primary", "destructive"], state: "disabled", className: "bg-disabled opacity-100" },
+  ],
   defaultVariants: { variant: "primary", size: "md", state: "default" },
 });
 
-export const buttonLabelVariants = cva("shrink font-sans-semibold", {
+/** Button labels are the one place Bricolage Grotesque appears (`font-button`, ADR 079). */
+export const buttonLabelVariants = cva("shrink font-button", {
   variants: {
     variant: {
       primary: "text-primary-foreground",
-      secondary: "text-foreground",
+      secondary: "text-secondary-foreground",
+      outline: "text-foreground",
       destructive: "text-status-foreground",
       ghost: "text-link",
     },
-    size: { md: "text-base", sm: "text-sm" },
+    size: { md: "text-button", sm: "text-body" },
   },
   defaultVariants: { variant: "primary", size: "md" },
 });
@@ -57,7 +74,8 @@ export const buttonLabelVariants = cva("shrink font-sans-semibold", {
 /** The spinner's and icon's colour per variant (Uniwind `accent-*` → the native `color` prop). */
 const CONTENT_COLOR: Readonly<Record<ButtonVariant, string>> = {
   primary: "accent-primary-foreground",
-  secondary: "accent-foreground",
+  secondary: "accent-secondary-foreground",
+  outline: "accent-foreground",
   destructive: "accent-status-foreground",
   ghost: "accent-primary",
 };

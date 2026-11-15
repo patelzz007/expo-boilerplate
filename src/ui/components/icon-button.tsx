@@ -19,17 +19,20 @@ import { cn } from "../lib/cn";
 import { isInactiveState, resolveControlState } from "../lib/control-state";
 import { Icon, type LucideIcon } from "./icon";
 
-export const iconButtonVariants = cva("items-center justify-center active:opacity-80", {
+export const iconButtonVariants = cva("items-center justify-center", {
   variants: {
-    /** `secondary`: the outlined look of a secondary button (the default). `primary`: filled. `ghost`: the glyph alone. */
+    /**
+     * `secondary`: the outlined look of a secondary button (the default). `primary`: filled. `ghost`: the glyph alone.
+     * Pressed, the solid one darkens (`primary-pressed`) and the others take the selected fill.
+     */
     variant: {
-      secondary: "border border-border bg-card",
-      primary: "border border-primary bg-primary",
-      ghost: "border border-transparent bg-transparent",
+      secondary: "border border-border bg-card active:bg-surface-selected",
+      primary: "border border-primary bg-primary active:border-primary-pressed active:bg-primary-pressed",
+      ghost: "border border-transparent bg-transparent active:bg-surface-selected",
     },
-    /** `md`: 44 pt. `sm`: 36 pt beside dense content; its touch area still reaches 44 pt. */
+    /** `md`: 44 × 44 pt (the mobile visual spec). `sm`: 36 pt beside dense content; its touch area still reaches 44 pt. */
     size: {
-      md: "size-11 rounded-lg",
+      md: "size-11 rounded-button",
       sm: "size-9 rounded-md",
     },
     state: {

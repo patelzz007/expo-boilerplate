@@ -7,6 +7,7 @@
 //   dash, read as "mixed"; pressing it checks;
 // - unchecked: an outlined box;
 // - locked (kept as it is by a policy): a tinted box with a lock, never faded.
+// A tick or dash pops in when it is pressed (toggle-mark.tsx); the one shown at first stays still.
 
 import { cva, type VariantProps } from "class-variance-authority";
 import CheckIcon from "lucide-react-native/icons/check";
@@ -26,6 +27,7 @@ import {
 import { cn } from "../lib/cn";
 import { resolveControlState, type ControlState } from "../lib/control-state";
 import { Icon } from "./icon";
+import { ToggleMark, ToggleMarkScope } from "./toggle-mark";
 
 /** The pressable row: the box, then the label. */
 export const checkboxVariants = cva("min-h-11 flex-row items-center gap-3 py-2 active:opacity-80", {
@@ -68,18 +70,18 @@ export const checkboxBoxVariants = cva("items-center justify-center border-2", {
   },
   compoundVariants: [
     { checked: true, state: ["default", "loading", "disabled"], className: "border-primary bg-primary" },
-    { checked: false, state: ["default", "loading", "disabled"], className: "border-input bg-card" },
+    { checked: false, state: ["default", "loading", "disabled"], className: "border-control-ring bg-card" },
     { checked: true, state: "error", className: "bg-primary" },
     { checked: false, state: "error", className: "bg-card" },
     { checked: true, state: "locked", className: "border-primary/20 bg-primary/20" },
-    { checked: false, state: "locked", className: "border-input bg-muted" },
+    { checked: false, state: "locked", className: "border-control-ring bg-muted" },
   ],
   defaultVariants: { size: "md", checked: false, state: "default" },
 });
 
 export const checkboxLabelVariants = cva("font-sans text-foreground", {
   variants: {
-    size: { md: "text-base", sm: "text-sm" },
+    size: { md: "text-body-lg", sm: "text-body" },
   },
   defaultVariants: { size: "md" },
 });
@@ -101,21 +103,33 @@ function CheckboxGlyph({
   readonly indeterminate: boolean;
 }): React.JSX.Element | null {
   if (state === "locked") {
-    return <Icon icon={LockIcon} size="sm" weight="bold" colorClassName="accent-primary" testID="checkbox-lock" />;
+    return (
+      <Icon icon={LockIcon} size="control" weight="light" colorClassName="accent-primary" testID="checkbox-lock" />
+    );
   }
   if (indeterminate) {
     return (
-      <Icon
-        icon={MinusIcon}
-        size="sm"
-        weight="bold"
-        colorClassName="accent-primary-foreground"
-        testID="checkbox-dash"
-      />
+      <ToggleMark key="dash">
+        <Icon
+          icon={MinusIcon}
+          size="sm"
+          weight="bold"
+          colorClassName="accent-primary-foreground"
+          testID="checkbox-dash"
+        />
+      </ToggleMark>
     );
   }
   return checked ? (
-    <Icon icon={CheckIcon} size="sm" weight="bold" colorClassName="accent-primary-foreground" testID="checkbox-tick" />
+    <ToggleMark key="tick">
+      <Icon
+        icon={CheckIcon}
+        size="sm"
+        weight="bold"
+        colorClassName="accent-primary-foreground"
+        testID="checkbox-tick"
+      />
+    </ToggleMark>
   ) : null;
 }
 
@@ -191,13 +205,13 @@ export const Checkbox = React.memo(
         onBlur={onBlur}
         testID={testID}
         className={cn(checkboxVariants({ variant, size, state }), className)}>
-        <View className={checkboxBoxVariants({ size, checked: checked || indeterminate, state })}>
+        <ToggleMarkScope className={checkboxBoxVariants({ size, checked: checked || indeterminate, state })}>
           <CheckboxGlyph state={state} checked={checked} indeterminate={indeterminate} />
-        </View>
+        </ToggleMarkScope>
         <View className="flex-1 gap-0.5">
           <Text className={checkboxLabelVariants({ size })}>{label}</Text>
           {description === undefined ? null : (
-            <Text className="font-sans text-sm text-muted-foreground">{description}</Text>
+            <Text className="font-sans text-body text-muted-foreground">{description}</Text>
           )}
         </View>
       </Pressable>

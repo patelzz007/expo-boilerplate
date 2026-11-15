@@ -77,13 +77,13 @@ export const Message = React.memo(
         {avatar === undefined ? null : <View className="shrink-0">{avatar}</View>}
         <View className={messageContentVariants({ variant, size })}>
           {author === undefined ? null : (
-            <Text numberOfLines={1} className="px-1 font-sans-medium text-xs text-muted-foreground">
+            <Text numberOfLines={1} className="px-1 font-sans-medium text-caption text-muted-foreground">
               {author}
             </Text>
           )}
           {children}
           {timestamp === undefined ? null : (
-            <Text className="px-1 font-sans text-xs text-muted-foreground">{timestamp}</Text>
+            <Text className="px-1 font-sans text-caption text-muted-foreground">{timestamp}</Text>
           )}
         </View>
       </View>

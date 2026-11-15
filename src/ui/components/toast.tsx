@@ -227,7 +227,7 @@ export const Toast = React.memo(
         {...swipe.panHandlers}>
         <View className="min-h-14 flex-row items-center gap-3 py-2 pr-1 pl-4">
           <Icon icon={glyph.icon} size="md" colorClassName={glyph.iconClassName} />
-          <Text className="flex-1 font-sans-medium text-sm text-foreground">{message}</Text>
+          <Text className="flex-1 font-sans-medium text-body text-foreground">{message}</Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={dismissLabel}
@@ -235,7 +235,7 @@ export const Toast = React.memo(
             hitSlop={CLOSE_HIT_SLOP}
             className="size-11 items-center justify-center rounded-full active:opacity-60"
             testID={testID === undefined ? undefined : `${testID}-close`}>
-            <Icon icon={XIcon} size="sm" colorClassName="accent-muted-foreground" />
+            <Icon icon={XIcon} size="sm" colorClassName="accent-icon" />
           </Pressable>
         </View>
         {/* The countdown: drains in the tone over the toast's life (still under Reduce Motion). */}

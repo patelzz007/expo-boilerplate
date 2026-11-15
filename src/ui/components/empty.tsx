@@ -20,7 +20,7 @@ import { Spinner } from "./spinner";
 import { MutedText } from "./text";
 
 export const loadingStateVariants = cva("items-center gap-3 py-8");
-export const emptyStateVariants = cva("gap-3 rounded-lg border border-dashed border-border px-4 py-6");
+export const emptyStateVariants = cva("gap-3 rounded-card bg-muted px-5 py-6");
 export const errorStateVariants = cva("gap-3");
 
 export interface LoadingStateProps {
@@ -72,7 +72,7 @@ export const EmptyState = React.memo(
     return (
       <View ref={ref} testID={testID} className={cn(emptyStateVariants(), className)}>
         {icon === undefined ? null : <IconTile icon={icon} />}
-        {title === undefined ? null : <Text className="font-sans-semibold text-base text-foreground">{title}</Text>}
+        {title === undefined ? null : <Text className="font-sans-semibold text-body-lg text-foreground">{title}</Text>}
         <MutedText>{message}</MutedText>
         {children}
       </View>
@@ -99,7 +99,7 @@ export const ErrorState = React.memo(
     return (
       <View ref={ref} testID={testID} className={cn(errorStateVariants(), className)}>
         <Alert tone="error" message={message} />
-        <Button label={retryLabel} variant="secondary" onPress={onRetry} loading={retrying} />
+        <Button label={retryLabel} variant="outline" onPress={onRetry} loading={retrying} />
       </View>
     );
   })

@@ -21,7 +21,7 @@ export function SignOutEverywhere(): React.JSX.Element {
   const confirm = React.useCallback((): void => {
     // This screen is gone afterwards: the root guard shows sign-in.
     setOpen(false);
-    session.signOut();
+    session.signOut("signedOut");
   }, [session]);
 
   return (

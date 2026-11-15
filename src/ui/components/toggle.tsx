@@ -33,8 +33,9 @@ export const toggleVariants = cva("flex-row items-center justify-center gap-1.5 
       md: "min-h-11 min-w-11 rounded-lg px-3",
       lg: "min-h-12 min-w-12 rounded-lg px-3.5",
     },
+    /** On: the spec's selected fill (`surface-selected`). */
     pressed: {
-      true: "bg-secondary",
+      true: "bg-surface-selected",
       false: "bg-transparent",
     },
     state: {
@@ -55,7 +56,7 @@ export const toggleVariants = cva("flex-row items-center justify-center gap-1.5 
 export const toggleLabelVariants = cva("font-sans-medium", {
   variants: {
     variant: { default: "", outline: "", pill: "" },
-    size: { sm: "text-sm", md: "text-sm", lg: "text-base" },
+    size: { sm: "text-body", md: "text-body", lg: "text-body-lg" },
     pressed: { true: "text-secondary-foreground", false: "text-foreground" },
   },
   compoundVariants: [{ variant: "pill", pressed: true, className: "text-primary-foreground" }],

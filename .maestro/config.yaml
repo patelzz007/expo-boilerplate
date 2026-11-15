@@ -1,0 +1,6 @@
+# Maestro flows for the boilerplate (enhancement 3.7): they drive the app in Expo Go on a phone or an
+# emulator, the way a person would. Run them with `pnpm e2e:device` (README → Device tests), which starts
+# nothing: run `pnpm start --port 8082` (or the port in METRO_PORT) first. None of them clears data:
+# signing in happens only when the app is signed out, with the "Super Admin" demo login.
+flows:
+  - "*.yaml"

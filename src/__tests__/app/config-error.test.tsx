@@ -3,7 +3,7 @@ import * as SplashScreen from "expo-splash-screen";
 import * as React from "react";
 import { Text } from "react-native";
 
-import { TEST_RAW_ENV, testRuntimeInputs } from "../../../test/app-harness";
+import { gatedSlotLayout, TEST_RAW_ENV, testRuntimeInputs } from "../../../test/app-harness";
 import ConfigErrorScreen from "../../app/config-error";
 import RootLayout from "../../app/_layout";
 import { createAppRuntime } from "../../runtime/app-runtime";
@@ -29,7 +29,12 @@ describe("RootLayout with an invalid environment", () => {
         )
       );
     await renderRouter(
-      { _layout: RootLayout, "config-error": ConfigErrorScreen, "(app)/index": HomeMarker },
+      {
+        _layout: RootLayout,
+        "config-error": ConfigErrorScreen,
+        "(app)/_layout": gatedSlotLayout(["app"]),
+        "(app)/index": HomeMarker,
+      },
       { initialUrl: "/" }
     );
 

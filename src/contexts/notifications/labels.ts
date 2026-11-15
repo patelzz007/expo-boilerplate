@@ -37,6 +37,9 @@ export const NOTIFICATIONS_COPY = {
   settings: "Notification settings",
   seeEarlier: "See earlier notifications",
   openLink: "Open link",
+  openAttachment: "Opens the attachment",
+  attachmentDetail: (size: string): string => `PDF, ${size}`,
+  attachmentDescription: (name: string): string => `Attached photo: ${name}`,
   copied: "Copied.",
 };
 
@@ -88,6 +91,14 @@ export const CHANNEL_LABELS: Readonly<Record<NotificationChannel, string>> = {
   EMAIL: "Email",
   PUSH: "Phone",
   SMS: "SMS",
+};
+
+/** What each channel is: the subtitle of an ordinary channel (every node of the settings tree has a title and a subtitle). */
+export const CHANNEL_DESCRIPTIONS: Readonly<Record<NotificationChannel, string>> = {
+  IN_APP: "In the bell, in every app you use",
+  EMAIL: "To your sign-in email address",
+  PUSH: "A notification on this phone",
+  SMS: "A text to your verified phone number",
 };
 
 /** Why a channel that is always on can't be turned off, per kind of message. */

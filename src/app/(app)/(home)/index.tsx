@@ -10,12 +10,14 @@
 // The page lives in the URL (`/?page=2`, lib/url-state), not in component state: a deep link opens
 // the list on that page, and a page past the end (`?page=99`) settles on the last one.
 
+import InfoIcon from "lucide-react-native/icons/info";
 import { useRouter } from "expo-router";
 import * as React from "react";
 import { View } from "react-native";
 
 import { Avatar } from "@/ui/components/avatar";
 import { Card } from "@/ui/components/card";
+import { IconTile } from "@/ui/components/icon-tile";
 import { BodyText, MutedText, Subheading } from "@/ui/components/text";
 import { Screen } from "../../../components/screen";
 import { HomeHighlights } from "../../../features/home-highlights/home-highlights";
@@ -75,14 +77,21 @@ export default function HomeScreen(): React.JSX.Element {
         </Card>
       )}
       <HomeHighlights />
-      <Card title="This is the starter shell">
-        <BodyText>
-          Sign-in, profile, settings, security and devices are all here as screens. Build your product&apos;s screens on
-          top of them.
-        </BodyText>
-        <MutedText>
-          Apart from the team members below, everything runs on local sample data — no backend is needed.
-        </MutedText>
+      {/* About this kit: an info glyph beside the note (ADR 079). */}
+      <Card>
+        <View className="flex-row gap-4">
+          <IconTile icon={InfoIcon} size="sm" />
+          <View className="flex-1 gap-2">
+            <Subheading>This is the starter shell</Subheading>
+            <BodyText>
+              Sign-in, profile, settings, security and devices are all here as screens. Build your product&apos;s
+              screens on top of them.
+            </BodyText>
+            <MutedText>
+              Apart from the team members below, everything runs on local sample data — no backend is needed.
+            </MutedText>
+          </View>
+        </View>
       </Card>
       <SampleUsersCard
         status={sampleUsers.status}

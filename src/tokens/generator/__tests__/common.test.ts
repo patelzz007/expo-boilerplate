@@ -23,7 +23,7 @@ describe("paletteDeclarations", () => {
       "palette-neutral-40",
       "palette-neutral-50",
     ]);
-    expect(names.at(-1)).toBe("palette-vivid-14");
+    expect(names.at(-1)).toBe("palette-graphite-975");
     expect(names).toHaveLength(Object.values(PALETTE).flatMap((steps) => Object.keys(steps)).length);
   });
 });

@@ -7,9 +7,11 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 
+import type { BuildIdentity } from "../lib/build-identity";
 import { resolveMobileEnv, type MobileEnv, type RawMobileEnv } from "../lib/env";
 import { clearQueryClient, createMobileQueryClient } from "../lib/query-client";
 import type { ThemePreference } from "../lib/secure-store";
+import { forgetEnrollment } from "../features/app-lock/app-lock-enrollment";
 import { preferencesActions } from "../features/preferences/actions";
 import type { PreferencesState } from "../features/preferences/state";
 import { createPreferencesStore, type PreferencesStore } from "../features/preferences/store";
@@ -29,9 +31,13 @@ export interface ReadyAppRuntime {
   readonly appVersion: string;
   /** The native build number, or `null` when the build reports none (Expo Go). */
   readonly buildNumber: string | null;
+  /** Which build this is and when its code was made (the drawer, the sign-in panel, Settings → About). */
+  readonly build: BuildIdentity;
   readonly queryClient: QueryClient;
   readonly sessionStore: SessionStore;
   readonly preferencesStore: PreferencesStore;
+  /** Turns the app lock off and forgets its fingerprint (biometrics changed, §11.2); the caller signs out. */
+  readonly resetAppLock: () => Promise<void>;
 }
 
 export type AppRuntime = { readonly kind: "configError"; readonly issue: ConfigIssue } | ReadyAppRuntime;
@@ -42,6 +48,7 @@ export interface AppRuntimeInputs {
   readonly appName: string;
   readonly appVersion: string;
   readonly buildNumber: string | null;
+  readonly build: BuildIdentity;
   readonly applyTheme: (theme: ThemePreference) => void;
   readonly savePreferences: (preferences: PreferencesState) => Promise<void>;
   /** A non-fatal problem worth a developer's attention (a preference that could not be saved). */
@@ -67,15 +74,21 @@ export function createAppRuntime(inputs: AppRuntimeInputs): AppRuntime {
       inputs.reportWarning("A preference could not be saved; it applies until the app restarts.", error);
     },
   });
+  const resetAppLock = async (): Promise<void> => {
+    preferencesStore.dispatch(preferencesActions.appLockTurnedOff());
+    await forgetEnrollment();
+  };
   return {
     kind: "ready",
     env: envResult.env,
     appName: inputs.appName,
     appVersion: inputs.appVersion,
     buildNumber: inputs.buildNumber,
+    build: inputs.build,
     queryClient,
     sessionStore,
     preferencesStore,
+    resetAppLock,
   };
 }
 

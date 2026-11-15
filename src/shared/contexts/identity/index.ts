@@ -12,6 +12,9 @@ export {
 export { type ChangePasswordInput, ChangePasswordSchema } from "./schemas/change-password";
 export { type DeviceType, DeviceTypeSchema } from "./schemas/identity-enums";
 export {
+  type AppLanguage,
+  AppLanguageSchema,
+  appLanguageOf,
   OWN_PROFILE_EDITABLE_FIELDS,
   type OwnProfileEditableFields,
   OwnProfileEditableFieldsSchema,

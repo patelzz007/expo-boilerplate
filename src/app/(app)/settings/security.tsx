@@ -6,11 +6,14 @@
 
 import { useForm } from "@tanstack/react-form";
 import { ChangePasswordSchema, type ChangePasswordInput } from "@/shared";
+import SmartphoneIcon from "lucide-react-native/icons/smartphone";
 import { useRouter } from "expo-router";
 import * as React from "react";
+import { View } from "react-native";
 
 import { Button } from "@/ui/components/button";
 import { Card } from "@/ui/components/card";
+import { ListGroup } from "@/ui/components/list-group";
 import { ListRow } from "@/ui/components/list-row";
 import { TextField } from "@/ui/components/text-field";
 import { Screen } from "../../../components/screen";
@@ -34,14 +37,17 @@ export default function SecurityScreen(): React.JSX.Element {
       <Card title="Change password" description="Use at least the length and mix of characters the form asks for.">
         <ChangePasswordForm />
       </Card>
-      <Card title="Devices">
-        <ListRow
-          label="Signed-in devices"
-          description="See and sign out the devices on your account"
-          onPress={openDevices}
-        />
+      <View className="gap-3">
+        <ListGroup title="Devices">
+          <ListRow
+            icon={SmartphoneIcon}
+            label="Signed-in devices"
+            description="See and sign out the devices on your account"
+            onPress={openDevices}
+          />
+        </ListGroup>
         <SignOutEverywhere />
-      </Card>
+      </View>
     </Screen>
   );
 }

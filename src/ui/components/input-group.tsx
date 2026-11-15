@@ -32,9 +32,9 @@ export const inputGroupAddonVariants = cva("shrink-0 flex-row items-center", {
 export const inputGroupTextVariants = cva("font-sans text-muted-foreground", {
   variants: {
     size: {
-      sm: "text-sm",
-      md: "text-base",
-      lg: "text-lg",
+      sm: "text-body",
+      md: "text-body-lg",
+      lg: "text-h3",
     },
   },
   defaultVariants: { size: "md" },
@@ -91,7 +91,7 @@ export const InputGroupIcon = React.memo(
         ref={ref}
         icon={icon}
         size={ADDON_ICON_SIZE[size]}
-        colorClassName="accent-muted-foreground"
+        colorClassName="accent-icon"
         className={className}
         testID={testID}
       />

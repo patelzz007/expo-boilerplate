@@ -1,18 +1,31 @@
-import type { ThemePreference } from "../../lib/secure-store";
+import {
+  APP_LOCK_TIMEOUT_ONE_MINUTE_MS,
+  type AppLockTimeoutMs,
+  type DrawerStyle,
+  type ThemePreference,
+} from "../../lib/secure-store";
 
 /**
- * The device-only preferences: the appearance, and whether this device has been through onboarding
- * (ADR 041). Owner: this feature store; persisted in Secure Store (never AsyncStorage) and restored
- * before the first frame.
+ * The device-only preferences (§9.7, §11): the appearance, the app lock
+ * settings, and whether this device has been through onboarding (ADR 041). Owner: this Zustand feature store; persisted in Secure Store (never
+ * AsyncStorage) and restored before the first frame.
  */
 export interface PreferencesState {
   readonly theme: ThemePreference;
+  /** The side drawer's look (Settings → Appearance). */
+  readonly drawerStyle: DrawerStyle;
+  readonly appLock: {
+    readonly enabled: boolean;
+    readonly timeoutMs: AppLockTimeoutMs;
+  };
   /** The first-launch walkthrough was finished or skipped; it never shows again on this device. */
   readonly onboardingCompleted: boolean;
 }
 
-/** Defaults: follow the OS; onboarding not seen yet. */
+/** Defaults (§9.7, §11.2): follow the OS; the centred ink drawer; app lock off; 60 s timeout; onboarding not seen yet. */
 export const DEFAULT_PREFERENCES: PreferencesState = {
   theme: "system",
+  drawerStyle: "centred-ink",
+  appLock: { enabled: false, timeoutMs: APP_LOCK_TIMEOUT_ONE_MINUTE_MS },
   onboardingCompleted: false,
 };

@@ -125,12 +125,30 @@ describe("Notifications — the inbox", () => {
     expect(screen.getByText("No unread notifications. You're all caught up.")).toBeOnTheScreen();
   });
 
+  it("shows a sample photo in the feed and the message, and opens it in the viewer", async () => {
+    await openInbox();
+
+    await fireEvent.press(screen.getByRole("imagebutton", { name: "sample-photo.webp" }));
+    await fireEvent.press(await screen.findByTestId("notification-message-attachment"));
+
+    expect(await screen.findByTestId("image-viewer")).toBeOnTheScreen();
+  });
+
+  it("lists a PDF by its name and size", async () => {
+    await openInbox();
+
+    expect(screen.getByText("october-statement.pdf")).toBeOnTheScreen();
+    expect(screen.getByText("PDF, 23.4 KB")).toBeOnTheScreen();
+  });
+
   it("removes notices until it is all caught up", async () => {
     await openInbox();
 
     for (const title of [
       "Weekend specials",
+      "Fresh from the kitchen",
       "New sign-in to your account",
+      "Your October statement",
       "Test notification",
       "Your password was changed",
     ]) {
@@ -182,19 +200,36 @@ describe("Notifications — settings", () => {
     expect(screen.getByRole("checkbox", { name: "Account" })).toBeChecked();
   });
 
-  it("saves each channel on the phone at once, and keeps it for the next visit", async () => {
+  it("shows each channel the moment it is tapped, saves it on the phone behind it, and keeps it for the next visit", async () => {
     await openSettings();
 
-    await act(async (): Promise<void> => {
-      await fireEvent.press(screen.getByTestId("notification-channel-TRANSACTIONAL-EMAIL"));
-    });
+    await fireEvent.press(screen.getByTestId("notification-channel-TRANSACTIONAL-EMAIL"));
+    expect(screen.getByTestId("notification-channel-TRANSACTIONAL-EMAIL")).toBeChecked();
 
-    expect(await screen.findByText("Saved.")).toBeOnTheScreen();
+    await waitFor(() => {
+      expect(memorySecureStore.peek(SETTINGS_KEY)).not.toBeNull();
+    });
+    // An instant change needs no "saved" message: only a failure is announced.
+    expect(screen.queryByText("Saved.")).toBeNull();
     expect(savedChoices().switches).toEqual([{ category: "TRANSACTIONAL", channel: "EMAIL", enabled: true }]);
 
     await openSettings();
     expect(screen.getByTestId("notification-channel-TRANSACTIONAL-EMAIL")).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Activity" })).toBeChecked();
+  });
+
+  it("keeps every tap when the next comes before the last is saved", async () => {
+    await openSettings();
+
+    await fireEvent.press(screen.getByTestId("notification-channel-TRANSACTIONAL-EMAIL"));
+    await fireEvent.press(screen.getByRole("switch", { name: "Quiet hours" }));
+
+    await waitFor(() => {
+      expect(savedChoices().quietHoursEnabled).toBe(false);
+    });
+    expect(savedChoices().switches).toEqual([{ category: "TRANSACTIONAL", channel: "EMAIL", enabled: true }]);
+    expect(screen.getByTestId("notification-channel-TRANSACTIONAL-EMAIL")).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Quiet hours" })).not.toBeChecked();
   });
 
   it("ticks every channel a kind can use at once, then unticks them, leaving the kept-on ones", async () => {
@@ -258,6 +293,7 @@ describe("Notifications — settings", () => {
     });
 
     expect(await screen.findByText("You left this store. Claim from it again to hear from it.")).toBeOnTheScreen();
+    expect(await screen.findByText("Saved.")).toBeOnTheScreen();
     expect(screen.queryByRole("switch", { name: "Kopi & Co" })).toBeNull();
     expect(savedChoices().storesLeft).toEqual(["0193f2c4-0000-7000-8000-0000000000c1"]);
   });
@@ -314,18 +350,18 @@ describe("Notifications — the header's bell", () => {
   it("shows the unread count and opens the inbox", async () => {
     await openApp();
 
-    expect(screen.getByText("2", { includeHiddenElements: true })).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: "Notifications, 2 unread" }));
+    expect(screen.getByText("3", { includeHiddenElements: true })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Notifications, 3 unread" }));
 
     expect(await screen.findByText("Weekend specials")).toBeOnTheScreen();
   });
 
   it("drops the count the moment a notice is read, and shows none once all are", async () => {
     await openApp();
-    await fireEvent.press(screen.getByRole("button", { name: "Notifications, 2 unread" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Notifications, 3 unread" }));
 
     await fireEvent.press(await screen.findByRole("button", { name: /^Unread\. New sign-in/u }));
-    expect(screen.getByRole("button", { name: "Notifications, 1 unread" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Notifications, 2 unread" })).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole("button", { name: "Mark all as read" }));
     expect(screen.getByRole("button", { name: "Notifications" })).toBeOnTheScreen();

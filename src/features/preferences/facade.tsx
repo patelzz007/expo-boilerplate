@@ -2,10 +2,16 @@
 
 import * as React from "react";
 
-import type { ThemePreference } from "../../lib/secure-store";
+import type { AppLockTimeoutMs, DrawerStyle, ThemePreference } from "../../lib/secure-store";
 import { createFeatureStoreContext } from "../../lib/state/feature-store-context";
 import { preferencesActions, type PreferencesAction } from "./actions";
-import { selectOnboardingCompleted, selectTheme } from "./selectors";
+import {
+  selectAppLockEnabled,
+  selectAppLockTimeoutMs,
+  selectDrawerStyle,
+  selectOnboardingCompleted,
+  selectTheme,
+} from "./selectors";
 import type { PreferencesState } from "./state";
 
 const preferencesContext = createFeatureStoreContext<PreferencesState, PreferencesAction>("Preferences");
@@ -16,15 +22,37 @@ export function useThemePreference(): ThemePreference {
   return preferencesContext.useFeatureSelector(selectTheme);
 }
 
+/** The side drawer's look (Settings → Appearance). */
+export function useDrawerStyle(): DrawerStyle {
+  return preferencesContext.useFeatureSelector(selectDrawerStyle);
+}
+
+export function useAppLockEnabled(): boolean {
+  return preferencesContext.useFeatureSelector(selectAppLockEnabled);
+}
+
 /** Whether this device has been through onboarding (the root guard reads it). */
 export function useOnboardingCompleted(): boolean {
   return preferencesContext.useFeatureSelector(selectOnboardingCompleted);
 }
 
+export function useAppLockTimeoutMs(): AppLockTimeoutMs {
+  return preferencesContext.useFeatureSelector(selectAppLockTimeoutMs);
+}
+
+/** The current preferences without subscribing — for event handlers (AppState changes). */
+export function usePreferencesSnapshot(): () => PreferencesState {
+  return preferencesContext.useFeatureStore().getState;
+}
+
 export interface PreferencesCommands {
   readonly themeChanged: (theme: ThemePreference) => void;
+  readonly drawerStyleChanged: (drawerStyle: DrawerStyle) => void;
+  readonly appLockTurnedOn: () => void;
+  readonly appLockTurnedOff: () => void;
+  readonly appLockTimeoutChanged: (timeoutMs: AppLockTimeoutMs) => void;
   readonly onboardingCompleted: () => void;
-  readonly onboardingReset: () => void;
+  readonly reset: () => void;
 }
 
 export function usePreferencesCommands(): PreferencesCommands {
@@ -34,11 +62,23 @@ export function usePreferencesCommands(): PreferencesCommands {
       themeChanged: (theme: ThemePreference): void => {
         dispatch(preferencesActions.themeChanged(theme));
       },
+      drawerStyleChanged: (drawerStyle: DrawerStyle): void => {
+        dispatch(preferencesActions.drawerStyleChanged(drawerStyle));
+      },
+      appLockTurnedOn: (): void => {
+        dispatch(preferencesActions.appLockTurnedOn());
+      },
+      appLockTurnedOff: (): void => {
+        dispatch(preferencesActions.appLockTurnedOff());
+      },
+      appLockTimeoutChanged: (timeoutMs: AppLockTimeoutMs): void => {
+        dispatch(preferencesActions.appLockTimeoutChanged(timeoutMs));
+      },
       onboardingCompleted: (): void => {
         dispatch(preferencesActions.onboardingCompleted());
       },
-      onboardingReset: (): void => {
-        dispatch(preferencesActions.onboardingReset());
+      reset: (): void => {
+        dispatch(preferencesActions.reset());
       },
     }),
     [dispatch]

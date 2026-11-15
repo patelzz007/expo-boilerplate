@@ -1,4 +1,6 @@
 import {
+  AppLanguageSchema,
+  appLanguageOf,
   OWN_PROFILE_EDITABLE_FIELDS,
   OwnProfileEditableFieldsSchema,
   USER_FULL_NAME_MAX_LENGTH,
@@ -39,5 +41,17 @@ describe("OwnProfileEditableFieldsSchema", () => {
   it("requires every editable field (the form edits the whole set)", () => {
     expect(OwnProfileEditableFieldsSchema.safeParse({}).success).toBe(false);
     expect(OwnProfileEditableFieldsSchema.parse({ fullName: " Jane " })).toEqual({ fullName: "Jane" });
+  });
+});
+
+describe("AppLanguageSchema / appLanguageOf (ADR 076)", () => {
+  it("accepts only a shipped language", () => {
+    expect(AppLanguageSchema.options).toEqual(["en", "ms", "zh-Hans", "ta"]);
+    expect(AppLanguageSchema.safeParse("fr").success).toBe(false);
+  });
+
+  it("reads a stored locale as a shipped language, English otherwise", () => {
+    expect(appLanguageOf("zh-Hans")).toBe("zh-Hans");
+    expect(appLanguageOf("fr")).toBe("en");
   });
 });

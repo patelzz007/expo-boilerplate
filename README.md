@@ -31,11 +31,12 @@ A production-grade React Native starter on **Expo SDK 58**. It ships a complete 
 |---|---|
 | **App shell** | Onboarding, then sign-in, sign-up and forgot-password. Signed-in screens share one page header that collapses as you scroll, a side drawer and a floating tab bar. Tabs preload on idle, so the first switch is instant. |
 | **Edge to edge** | The app draws under the status bar and navigation bar, and the status bar icons follow the theme. |
-| **Theming** | Light, Dark and Nord themes, or follow the system. The tokens are generated from one source (`src/tokens/`) and applied with Uniwind. |
+| **Theming** | Light, Dark and Nord themes, or follow the system. Light and dark are a monochrome slate system with a fixed type scale (`text-h1` … `text-overline`), 48 pt buttons and inputs and 12 pt card corners; fields take the colour of the surface they sit on. The tokens are generated from one source (`src/tokens/`) and applied with Uniwind. |
 | **UI kit** | 70+ accessible components in `src/ui/`: buttons, fields, date pickers, sheets, dialogs, toasts, skeletons, charts, tables, timelines and more. They are browsable in-app under **Settings → Components**. |
 | **Data** | TanStack Query for server state, with a live example: Home lists team members from [JSONPlaceholder](https://jsonplaceholder.typicode.com) with server-side pagination (Previous / Next, with the page in the URL as `?page=`; the current page stays on screen while the next loads). Tapping a person opens their details page (contact, address, company). Responses are parsed with zod and each page and person is cached. Skeleton loaders, retry, a not-found state and pull-to-refresh are included. |
 | **Forms** | TanStack Form with zod validation: sign-in, sign-up, forgot password, change password, profile. |
 | **Account** | Profile, security (change password), signed-in devices with revoke and "sign out everywhere", all on local sample data. |
+| **App lock** | Opt-in under **Settings → App lock**: one face, fingerprint or passcode check turns it on or off, then the app locks when you come back after the chosen time (immediately, 1 minute or 5 minutes) and a cover hides it in the app switcher. If the phone's biometrics change, the lock turns itself off and you sign in again. Device-only (`expo-local-authentication`, saved in Secure Store). |
 | **Notifications** | The header's bell opens an inbox: unread marked, a broadcast's full message unfolded in place (rich text, copyable codes), mark read, mark all read, archive and report. **Notification settings** has a switch per kind of message and channel (locked and unavailable ones say why), quiet hours, a digest, and offers per store with leave. The notices are sample data; the settings are saved on the phone (Secure Store). |
 | **Analytics** | An activity dashboard with 7-day, 30-day, 90-day and custom ranges, an interactive chart and stat tiles. |
 | **Documents** | A PDF viewer (pick a file or open a sample) and a QR scanner that copies results and opens links. |
@@ -74,6 +75,30 @@ All screens below were captured from the app running in Expo Go (Android, Pixel 
 | Appearance | Components | PDF viewer | QR scanner |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/images/screens/appearance.png" width="200" alt="Appearance" /> | <img src="docs/images/screens/components.png" width="200" alt="Component gallery" /> | <img src="docs/images/screens/pdf-viewer.png" width="200" alt="PDF viewer" /> | <img src="docs/images/screens/qr-scanner.png" width="200" alt="QR scanner" /> |
+
+### Themes
+
+Beyond Light, Dark and Nord, the app has three dark themes of its own, chosen in **Settings → Appearance**: Current Dark (pure greys), Harbour (a deep blue slate with a cornflower accent) and Mocha (warm coffee greys).
+
+| Current Dark: Home | Side menu | Analytics | Settings |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/images/screens/theme-current-dark-home.png" width="200" alt="Current Dark Home" /> | <img src="docs/images/screens/theme-current-dark-drawer.png" width="200" alt="Current Dark side menu" /> | <img src="docs/images/screens/theme-current-dark-analytics.png" width="200" alt="Current Dark Analytics" /> | <img src="docs/images/screens/theme-current-dark-settings.png" width="200" alt="Current Dark Settings" /> |
+
+| Harbour: Home | Side menu | Analytics | Settings |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/images/screens/theme-harbour-home.png" width="200" alt="Harbour Home" /> | <img src="docs/images/screens/theme-harbour-drawer.png" width="200" alt="Harbour side menu" /> | <img src="docs/images/screens/theme-harbour-analytics.png" width="200" alt="Harbour Analytics" /> | <img src="docs/images/screens/theme-harbour-settings.png" width="200" alt="Harbour Settings" /> |
+
+| Mocha: Home | Side menu | Analytics | Settings |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/images/screens/theme-mocha-home.png" width="200" alt="Mocha Home" /> | <img src="docs/images/screens/theme-mocha-drawer.png" width="200" alt="Mocha side menu" /> | <img src="docs/images/screens/theme-mocha-analytics.png" width="200" alt="Mocha Analytics" /> | <img src="docs/images/screens/theme-mocha-settings.png" width="200" alt="Mocha Settings" /> |
+
+### Side menu
+
+The side menu comes in five looks, chosen in **Settings → Appearance** and saved on the device. Centred dark is the default.
+
+| Centred dark (default) | Compact dark | Soft with sheet | Centred soft | Compact soft |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/images/screens/drawer.png" width="200" alt="Centred dark side menu" /> | <img src="docs/images/screens/drawer-compact-dark.png" width="200" alt="Compact dark side menu" /> | <img src="docs/images/screens/drawer-soft-sheet.png" width="200" alt="Soft with sheet side menu" /> | <img src="docs/images/screens/drawer-centred-soft.png" width="200" alt="Centred soft side menu" /> | <img src="docs/images/screens/drawer-compact-soft.png" width="200" alt="Compact soft side menu" /> |
 
 ## Tech stack
 
@@ -143,6 +168,7 @@ then restart Expo (`pnpm start`), or rebuild an installed app. Building an APK, 
 | `pnpm test` | jest-expo test suite |
 | `pnpm tokens:generate` | Rebuild `src/styles/tokens.css` and launch colours from `src/tokens/` |
 | `pnpm prebuild` | Generate the native `ios/` and `android/` projects |
+| `pnpm e2e:device` | The Maestro flows in `.maestro/` (sign in, inbox, settings, QR scanner) on a connected phone or emulator, in Expo Go. Start Metro first with `pnpm start --port 8082` (or set `METRO_PORT`); extra Maestro options go after `--` |
 
 ## Project structure
 
@@ -151,15 +177,16 @@ index.ts                 entry point: URL polyfill, then Expo Router
 global.css               Tailwind + Uniwind + generated tokens + font utilities
 src/
   app/                   routes (Expo Router)
-    (auth)/              sign-in, sign-up, forgot-password
+    auth/                everything in front of the auth wall, at /auth/…: onboarding.tsx, and (forms)/ — sign-in,
+                         sign-up, forgot-password — inside the AuthShell
     (app)/               signed-in screens: (home)/ (Home + team/[id]), analytics, search, profile, settings/*
-    onboarding.tsx
   runtime/               app runtime, root providers, root navigator and guard
   features/              app features, one folder each
     app-shell/           shared header, scroll-linked collapse, layout
     app-drawer/          side drawer
     navigation/          floating tab bar, route headings, tab preloading
-    preferences/         theme preference (Zustand store + secure-store persistence)
+    app-lock/            the app lock: owner check, enrollment fingerprint, lock-on-resume policy
+    preferences/         theme and app lock preferences (Zustand store + secure-store persistence)
     session/             demo session store
     sample-users/        live API example: paged list + details (fetch + zod + TanStack Query + skeletons)
     pdf-viewer/  qr-scanner/  component-gallery/  toast/
@@ -187,7 +214,8 @@ test/                    Jest fakes and harness for native boundaries
 - **URL state.** Shareable, deep-linkable screen state (a list's page, filters, sort) lives in the route's params, not in `useState`. Declare it once with `defineUrlState` (zod per param; a bad or missing value falls back to its default), then read and write it with `useUrlState`. The engine is [nuqs](https://nuqs.dev) behind a custom Expo Router adapter (`src/lib/url-state/url-state-provider.tsx`), so screens never import nuqs. Home's page works this way: `/?page=2` opens page 2, and a page past the end settles on the last one. On a phone, updates replace the screen's params in place, so Back leaves the screen instead of stepping through pages. URL state is for deep links and shareable state; it doesn't survive an app restart.
 - **Dynamic routes.** Routes with a parameter (`/team/[id]`) live in `DYNAMIC_ROUTES` (`src/runtime/routes.ts`). They are pushed through an href helper (`teamMemberHref(id)`), and their params are parsed with zod before use.
 - **Storage.** Use `expo-secure-store` only, with values parsed by zod on read. Never AsyncStorage.
-- **Expo Go limits.** The QR scanner works in Expo Go. The PDF viewer's native page renderer needs a development build; in Expo Go it falls back to opening the PDF in another app.
+- **App lock.** `src/features/app-lock/` puts `expo-local-authentication` in front of the session (Secure Store's own `requireAuthentication` is unsupported in Expo Go). The session store has a `locked` state that keeps who is signed in, so unlocking returns to the same demo session; the root guard shows only `/lock` while locked. The demo session lives in memory, so a cold start always begins signed out and the lock asks only on a return from the background.
+- **Expo Go limits.** The app lock works in Expo Go; on iPhone it asks for the device passcode there, because Face ID needs a real build. The QR scanner works in Expo Go. The PDF viewer's native page renderer needs a development build; in Expo Go it falls back to opening the PDF in another app.
 
 ## Testing and quality gate
 
@@ -203,6 +231,17 @@ pnpm exec expo install --check   # Expo SDK versions aligned
 ```
 
 Disabling a rule, `@ts-ignore`, casts and skipped tests are not accepted ways to pass the gate.
+
+### Device tests (Maestro)
+
+The flows drive the app the way a person would, in Expo Go on a phone or emulator connected over USB (`adb devices`). They never clear data: a signed-out app signs in with the **Super Admin** demo login.
+
+```bash
+pnpm start --port 8082   # terminal 1: Metro, on a port of its own
+pnpm e2e:device          # terminal 2: links the phone to that port (adb reverse), then runs the flows
+```
+
+Needs Maestro (`brew install mobile-dev-inc/tap/maestro`) and Expo Go on the device. If Maestro's install fails with "INSTALL_FAILED_VERIFICATION_FAILURE", install its server app once with `adb install -r -t maestro-server.apk` (unzipped from `$(brew --prefix maestro)/libexec/lib/maestro-client.jar`).
 
 ## Troubleshooting
 

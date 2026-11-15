@@ -313,7 +313,7 @@ function StepperDemo(): React.JSX.Element {
         testID="gallery-stepper"
       />
       <ButtonGroup variant="separated">
-        <Button label="Back" variant="secondary" onPress={goBack} disabled={step === 1} className="flex-1" />
+        <Button label="Back" variant="outline" onPress={goBack} disabled={step === 1} className="flex-1" />
         <Button label="Continue" onPress={goOn} disabled={step === CHECKOUT_STEPS.length} className="flex-1" />
       </ButtonGroup>
       <Stepper
@@ -357,7 +357,7 @@ function ButtonGroupDemo(): React.JSX.Element {
       <MutedText>Interval: {interval}</MutedText>
       <ButtonGroup variant="separated" orientation="vertical">
         <Button label={saved ? "Saved" : "Save changes"} onPress={save} />
-        <Button label="Cancel" variant="secondary" onPress={cancel} />
+        <Button label="Cancel" variant="outline" onPress={cancel} />
       </ButtonGroup>
     </DemoBlock>
   );

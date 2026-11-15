@@ -6,15 +6,21 @@ import { DEFAULT_PREFERENCES, type PreferencesState } from "./state";
 
 /** The stored preferences, each field falling back to its default. */
 export async function loadPreferences(): Promise<PreferencesState> {
-  const [theme, onboardingCompleted] = await Promise.all([
+  const [theme, drawerStyle, enabled, timeoutMs, onboardingCompleted] = await Promise.all([
     readSecureValueOrDefault(SECURE_STORE_ENTRIES.theme, DEFAULT_PREFERENCES.theme),
+    readSecureValueOrDefault(SECURE_STORE_ENTRIES.drawerStyle, DEFAULT_PREFERENCES.drawerStyle),
+    readSecureValueOrDefault(SECURE_STORE_ENTRIES.appLockEnabled, DEFAULT_PREFERENCES.appLock.enabled),
+    readSecureValueOrDefault(SECURE_STORE_ENTRIES.appLockTimeoutMs, DEFAULT_PREFERENCES.appLock.timeoutMs),
     readSecureValueOrDefault(SECURE_STORE_ENTRIES.onboardingCompleted, DEFAULT_PREFERENCES.onboardingCompleted),
   ]);
-  return { theme, onboardingCompleted };
+  return { theme, drawerStyle, appLock: { enabled, timeoutMs }, onboardingCompleted };
 }
 
 /** Writes every preference (each write is validated against its registry schema). */
 export async function savePreferences(preferences: PreferencesState): Promise<void> {
   await writeSecureValue(SECURE_STORE_ENTRIES.theme, preferences.theme);
+  await writeSecureValue(SECURE_STORE_ENTRIES.drawerStyle, preferences.drawerStyle);
+  await writeSecureValue(SECURE_STORE_ENTRIES.appLockEnabled, preferences.appLock.enabled);
+  await writeSecureValue(SECURE_STORE_ENTRIES.appLockTimeoutMs, preferences.appLock.timeoutMs);
   await writeSecureValue(SECURE_STORE_ENTRIES.onboardingCompleted, preferences.onboardingCompleted);
 }

@@ -39,7 +39,6 @@ import Animated, {
   withSpring,
   type SharedValue,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { withUniwind } from "uniwind";
 import { scheduleOnRN } from "react-native-worklets";
 
@@ -99,7 +98,6 @@ export function Drawer({
   testID,
 }: DrawerProps): React.JSX.Element {
   const { width: screenWidth } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
   const panelWidth = Math.min(screenWidth * PANEL_SCREEN_SHARE, PANEL_MAX_WIDTH);
   const progress = useSharedValue(open ? OPEN : CLOSED);
   const blurTarget = React.useRef<ViewInstance>(null);
@@ -210,12 +208,10 @@ export function Drawer({
     transform: [{ translateX: (progress.get() - OPEN) * (panelWidth + SHADOW_CLEARANCE) }],
   }));
   const panelFrame = React.useMemo(
-    (): { readonly width: number; readonly paddingTop: number; readonly paddingBottom: number } => ({
+    (): { readonly width: number } => ({
       width: panelWidth,
-      paddingTop: insets.top,
-      paddingBottom: insets.bottom,
     }),
-    [insets.bottom, insets.top, panelWidth]
+    [panelWidth]
   );
 
   return (
@@ -263,7 +259,7 @@ export function Drawer({
         accessibilityElementsHidden={!open}
         importantForAccessibility={open ? "yes" : "no-hide-descendants"}
         pointerEvents={open ? "auto" : "none"}
-        className={`absolute inset-y-0 left-0 overflow-hidden rounded-r-3xl border-r border-border bg-card shadow-2xl ${isShown ? "" : "hidden"}`}
+        className={`absolute inset-y-0 left-0 overflow-hidden rounded-r-3xl border-r border-border bg-background shadow-2xl ${isShown ? "" : "hidden"}`}
         style={[panelFrame, panelStyle]}
         {...panelResponder.panHandlers}
         testID={testID === undefined ? undefined : `${testID}-panel`}>
@@ -272,7 +268,8 @@ export function Drawer({
           className="flex-1"
           onAccessibilityEscape={onClose}
           testID={testID === undefined ? undefined : `${testID}-content`}>
-          {panel}
+          {/* Fully closed, the menu keeps its state but its updates wait (a theme change restyles only what shows). */}
+          <React.Activity mode={isShown ? "visible" : "hidden"}>{panel}</React.Activity>
         </View>
       </StyledAnimatedView>
     </View>

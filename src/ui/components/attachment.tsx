@@ -136,14 +136,14 @@ export const Attachment = React.memo(
         <View className="shrink">
           <Text
             numberOfLines={1}
-            className={cn("font-sans-medium text-foreground", size === "md" ? "text-sm" : "text-xs")}>
+            className={cn("font-sans-medium text-foreground", size === "md" ? "text-body" : "text-caption")}>
             {name}
           </Text>
           {description === undefined ? null : (
             <Text
               numberOfLines={1}
               className={cn(
-                "font-sans text-xs",
+                "font-sans text-caption",
                 state === "error" ? "text-destructive-foreground" : "text-muted-foreground"
               )}>
               {description}
@@ -190,7 +190,7 @@ export const Attachment = React.memo(
             disabled={disabled}
             onPress={onRemove}
             className="size-11 items-center justify-center active:opacity-60">
-            <Icon icon={XIcon} size="sm" colorClassName="accent-muted-foreground" />
+            <Icon icon={XIcon} size="sm" colorClassName="accent-icon" />
           </Pressable>
         )}
       </View>

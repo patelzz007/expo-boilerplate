@@ -6,13 +6,24 @@ import { sampleNotificationsAt } from "../sample-notifications";
 const NOW = 1_800_000_000_000;
 
 describe("sampleNotificationsAt", () => {
-  it("is a valid inbox page, newest first, with the two newest unread", () => {
+  it("is a valid inbox page, newest first, with the three newest unread", () => {
     const notices = sampleNotificationsAt(NOW);
 
     expect(notices.every((notice) => InAppNotificationResponseSchema.safeParse(notice).success)).toBe(true);
     const times = notices.map((notice) => notice.createdAt);
     expect(times).toEqual([...times].sort((a, b) => b - a));
-    expect(notices.map((notice) => notice.readAt === null)).toEqual([true, true, false, false]);
+    expect(notices.map((notice) => notice.readAt === null)).toEqual([true, true, true, false, false, false]);
+  });
+
+  it("has a notice with a 4K photo and one with a PDF, and leaves the rest without a file", () => {
+    const files = sampleNotificationsAt(NOW).flatMap((notice) =>
+      notice.attachment === null ? [] : [notice.attachment]
+    );
+
+    expect(files.map((file) => [file.mimeType, file.width])).toEqual([
+      ["image/webp", 3840],
+      ["application/pdf", null],
+    ]);
   });
 
   it("has one broadcast, with a full message and a sender to report", () => {
@@ -32,7 +43,14 @@ describe("markedRead", () => {
 
     const read = markedRead(notices, ids, later);
 
-    expect(read.map((notice) => notice.readAt)).toEqual([later, later, notices.at(2)?.readAt, notices.at(3)?.readAt]);
+    expect(read.map((notice) => notice.readAt)).toEqual([
+      later,
+      later,
+      later,
+      notices.at(3)?.readAt,
+      notices.at(4)?.readAt,
+      notices.at(5)?.readAt,
+    ]);
     expect(markedRead(notices, new Set(), later)).toEqual(notices);
   });
 });

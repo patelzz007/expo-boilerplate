@@ -33,6 +33,36 @@ describe("TimelineRailItem", () => {
     expect(screen.getByTestId("last-content")).toHaveProp("className", expect.not.stringContaining("pb-5"));
   });
 
+  it("draws a connector below each node but the last, and never one above the first (ReUI's timeline)", async () => {
+    await render(
+      <>
+        <TimelineRailItem node={<TimelineRailIcon icon={TagIcon} />} testID="first">
+          <Text>Opened</Text>
+        </TimelineRailItem>
+        <TimelineRailItem node={<TimelineRailIcon icon={TagIcon} />} isLast testID="last">
+          <Text>Merged</Text>
+        </TimelineRailItem>
+      </>
+    );
+
+    expect(screen.getByTestId("first-connector", { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.queryByTestId("last-connector", { includeHiddenElements: true })).toBeNull();
+    // The connector comes after the node in its column: it starts below the node, so none shows above it.
+    const column = screen.getByTestId("first-connector", { includeHiddenElements: true }).parent;
+    expect(column?.children.at(-1)).toBe(screen.getByTestId("first-connector", { includeHiddenElements: true }));
+  });
+
+  it("lowers the node onto a padded row's first line when aligned to a row", async () => {
+    await render(
+      <TimelineRailItem node={<TimelineRailIcon icon={TagIcon} testID="node" />} align="row" testID="entry">
+        <Text>fix: a commit</Text>
+      </TimelineRailItem>
+    );
+
+    const column = screen.getByTestId("node", { includeHiddenElements: true }).parent;
+    expect(column?.props.className).toContain("pt-2");
+  });
+
   it("centres a compact entry on its node, and has a dense size", async () => {
     await render(
       <TimelineRailItem node={<TimelineRailIcon icon={TagIcon} />} compact size="sm" testID="entry">

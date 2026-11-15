@@ -20,7 +20,7 @@ describe("Toggle", () => {
 
     await rerender(<Toggle label="Bold" pressed onChange={onChange} />);
     expect(screen.getByRole("togglebutton")).toHaveProp("accessibilityState", expect.objectContaining(PRESSED));
-    expect(screen.getByRole("togglebutton")).toHaveProp("className", expect.stringContaining("bg-secondary"));
+    expect(screen.getByRole("togglebutton")).toHaveProp("className", expect.stringContaining("bg-surface-selected"));
     await fireEvent.press(screen.getByRole("togglebutton"));
     expect(onChange).toHaveBeenLastCalledWith(false);
   });
@@ -66,7 +66,7 @@ describe("Toggle", () => {
     const className = String(screen.getByRole("togglebutton").props.className);
     expect(className).toContain("rounded-full");
     expect(className).toContain("bg-primary");
-    expect(className).not.toContain("bg-secondary");
+    expect(className).not.toContain("bg-surface-selected");
     expect(toggleContentColorOf(true, "pill")).toBe("accent-primary-foreground");
     expect(toggleContentColorOf(true)).toBe("accent-secondary-foreground");
     expect(toggleContentColorOf(false, "pill")).toBe("accent-foreground");

@@ -72,7 +72,7 @@ describe("CodeBlock", () => {
 
     await render(<CodeBlock code="ls -la" variant="card" size="sm" testID="card" />);
     expect(screen.getByTestId("card")).toHaveProp("className", expect.stringContaining("bg-card"));
-    expect(screen.getByText("ls -la")).toHaveProp("className", expect.stringContaining("text-xs"));
+    expect(screen.getByText("ls -la")).toHaveProp("className", expect.stringContaining("text-caption"));
   });
 
   it("merges the caller's className last", async () => {

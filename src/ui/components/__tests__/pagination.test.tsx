@@ -74,7 +74,7 @@ describe("Pagination", () => {
     const next = screen.getByRole("button", { name: "Next" });
     expect(next).toHaveProp("className", expect.stringContaining("bg-transparent"));
     expect(next).toHaveProp("className", expect.stringContaining("min-h-9"));
-    expect(screen.getByText("Page 2 of 3")).toHaveProp("className", expect.stringContaining("text-xs"));
+    expect(screen.getByText("Page 2 of 3")).toHaveProp("className", expect.stringContaining("text-caption"));
   });
 
   it("forwards its ref and merges className last", async () => {

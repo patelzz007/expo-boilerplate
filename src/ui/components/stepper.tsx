@@ -78,7 +78,7 @@ const stepperIndicatorTextVariants = cva("font-sans-semibold", {
       active: "text-primary-foreground",
       inactive: "text-muted-foreground",
     },
-    size: { md: "text-sm", sm: "text-xs" },
+    size: { md: "text-body", sm: "text-caption" },
   },
   defaultVariants: { state: "inactive", size: "md" },
 });
@@ -99,7 +99,7 @@ const stepperTitleVariants = cva("", {
       active: "font-sans-semibold text-foreground",
       inactive: "font-sans text-muted-foreground",
     },
-    size: { md: "text-sm", sm: "text-xs" },
+    size: { md: "text-body", sm: "text-caption" },
   },
   defaultVariants: { state: "inactive", size: "md" },
 });
@@ -249,7 +249,7 @@ const StepperItem = React.memo(function StepperItem({
         {step.title}
       </Text>
       {step.description === undefined ? null : (
-        <Text className="font-sans text-xs text-muted-foreground">{step.description}</Text>
+        <Text className="font-sans text-caption text-muted-foreground">{step.description}</Text>
       )}
     </View>
   );

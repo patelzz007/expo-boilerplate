@@ -3,10 +3,12 @@
 // keyboard avoidance and an optional title.
 //
 // Inside the app shell (ADR 046) the page header is laid over the top of the
-// screen: the content starts below it, and the header — not the screen — shows
-// the title (it comes from the route, features/navigation/app-screens.ts), so
-// a screen there passes no `title`. Outside it (the lock screen, a forced
-// update) the screen draws its own title at the top of the content.
+// screen: the content starts below it, straight on the page's colour (no sheet:
+// ADR 079), and the header — not the screen — shows the title (it comes
+// from the route, features/navigation/app-screens.ts), so a screen there passes
+// no `title`. The screen feeds the header its scrolling, so the header collapses
+// with the content (src/lib/page-header-scroll.tsx). Outside it (the lock
+// screen, a forced update) the screen draws its own title at the top of the content.
 //
 // The scroll view starts below the header's pinned row (menu, title, notifications), which never
 // moves, and keeps only the subtitle line's height as padding: the content scrolls up under the
@@ -114,9 +116,15 @@ export function Screen({
       {tabBarClearance > 0 ? <View style={clearanceStyle} testID="tab-bar-clearance" /> : null}
     </>
   );
-  // Inside the shell the content sits on a sheet with a curved top, under the header — the same curve
-  // as the auth pages' (components/auth-shell.tsx). Outside it, the content sits on the page.
-  const page = hasHeader ? <View className="grow gap-5 rounded-t-4xl bg-card px-5 py-6">{content}</View> : content;
+  // Inside the shell the content sits straight on the page, under the header and in its colour: the
+  // sections' own surfaces (cards, grouped lists) are the only layer. Outside it, the same.
+  const page = hasHeader ? (
+    <View className="grow gap-6 px-5 pt-2 pb-8" testID={testID === undefined ? undefined : `${testID}-page`}>
+      {content}
+    </View>
+  ) : (
+    content
+  );
 
   return (
     <StyledSafeAreaView
@@ -133,7 +141,7 @@ export function Screen({
               testID={testID === undefined ? undefined : `${testID}-content`}
               keyboardShouldPersistTaps="handled"
               scrollIndicatorInsets={scrollIndicatorInsets}
-              contentContainerClassName={hasHeader ? "grow" : "grow gap-5 px-5 py-6"}
+              contentContainerClassName={hasHeader ? "grow" : "grow gap-6 px-5 py-6"}
               contentContainerStyle={scrollContentStyle}
               refreshControl={
                 onRefresh === undefined ? undefined : (
@@ -150,7 +158,7 @@ export function Screen({
           ) : (
             <View
               testID={testID === undefined ? undefined : `${testID}-content`}
-              className={hasHeader ? "flex-1" : "flex-1 gap-5 px-5 py-6"}
+              className={hasHeader ? "flex-1" : "flex-1 gap-6 px-5 py-6"}
               style={headerClearanceStyle}>
               {page}
             </View>

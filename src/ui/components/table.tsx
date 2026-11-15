@@ -51,7 +51,7 @@ type CellTone = "header" | "body" | "footer";
 export const tableCellVariants = cva("", {
   variants: {
     tone: {
-      header: "font-sans-medium text-xs text-muted-foreground",
+      header: "font-sans-medium text-caption text-muted-foreground",
       body: "font-sans text-foreground",
       footer: "font-sans-semibold text-foreground",
     },
@@ -61,8 +61,8 @@ export const tableCellVariants = cva("", {
     align: { start: "", end: "" },
   },
   compoundVariants: [
-    { tone: ["body", "footer"], size: "md", className: "text-sm" },
-    { tone: ["body", "footer"], size: "sm", className: "text-xs" },
+    { tone: ["body", "footer"], size: "md", className: "text-body" },
+    { tone: ["body", "footer"], size: "sm", className: "text-caption" },
     { position: "other", align: "end", className: "text-right tabular-nums" },
   ],
   defaultVariants: { tone: "body", size: "md", position: "other", align: "start" },

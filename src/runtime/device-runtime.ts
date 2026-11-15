@@ -5,6 +5,8 @@ import Constants from "expo-constants";
 
 import { savePreferences } from "../features/preferences/persistence";
 import { applyThemePreference } from "../features/preferences/theme";
+import { readBuildIdentity } from "../lib/build-identity-device";
+import { reportError } from "../lib/crash-reporting/crash-reporter";
 import { readRawMobileEnv } from "../lib/env";
 import { createAppRuntime, type AppRuntime } from "./app-runtime";
 
@@ -19,10 +21,13 @@ export function createDeviceAppRuntime(): AppRuntime {
     appVersion: Constants.expoConfig?.version ?? FALLBACK_APP_VERSION,
     // Expo Go has no build number of its own; a native build can read it with expo-application.
     buildNumber: null,
+    build: readBuildIdentity(),
     applyTheme: applyThemePreference,
     savePreferences,
     reportWarning: (message: string, error: Error): void => {
       console.warn(message, error);
+      // A warning is an error the app recovered from: worth seeing in the crash reports too (6.2).
+      reportError(error, message);
     },
   });
 }

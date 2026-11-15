@@ -2,7 +2,7 @@
 // secure-store.ts - the one typed door to expo-secure-store
 // ============================================
 // Everything the app keeps on the device lives in the OS secret store
-// (Keychain / Keystore); AsyncStorage is banned
+// (Keychain / Keystore) — the preferences and the app lock's fingerprint; AsyncStorage is banned
 // (docs/technical/mobile/mobile-app.md §9.7, rules/04). Nothing is stored under
 // an ad-hoc key: every entry is declared once in SECURE_STORE_ENTRIES with the
 // zod schema its value must match. Values are stored as JSON. Every read goes
@@ -14,9 +14,33 @@ import * as SecureStore from "expo-secure-store";
 import { z } from "zod";
 
 /** The appearance the user chose: follow the OS, or force one theme (light, dark, or Nord — packages/tokens). */
-export const ThemePreferenceSchema = z.enum(["system", "light", "dark", "nord"]);
+export const ThemePreferenceSchema = z.enum(["system", "light", "dark", "nord", "current-dark", "harbour", "mocha"]);
 
 export type ThemePreference = z.output<typeof ThemePreferenceSchema>;
+
+/** The side drawer's look the user chose (Settings → Appearance). */
+export const DrawerStyleSchema = z.enum(["centred-ink", "ink-cards", "wash-sheet", "centred-wash", "wash-cards"]);
+
+export type DrawerStyle = z.output<typeof DrawerStyleSchema>;
+
+/** The app lock's timeouts (§11.2): Immediately, 1 minute, 5 minutes. */
+export const APP_LOCK_TIMEOUT_IMMEDIATELY_MS = 0;
+export const APP_LOCK_TIMEOUT_ONE_MINUTE_MS = 60_000;
+export const APP_LOCK_TIMEOUT_FIVE_MINUTES_MS = 300_000;
+
+export const AppLockTimeoutMsSchema = z.union([
+  z.literal(APP_LOCK_TIMEOUT_IMMEDIATELY_MS),
+  z.literal(APP_LOCK_TIMEOUT_ONE_MINUTE_MS),
+  z.literal(APP_LOCK_TIMEOUT_FIVE_MINUTES_MS),
+]);
+
+export type AppLockTimeoutMs = z.output<typeof AppLockTimeoutMsSchema>;
+
+/** Upper bound of the stored biometric fingerprint (`<level>:<types>` stays far below it). */
+const BIOMETRIC_FINGERPRINT_MAX_LENGTH = 64;
+
+/** Fingerprint of the device's enrolled authentication when the app lock was turned on (see features/app-lock). */
+export const BiometricFingerprintSchema = z.string().min(1).max(BIOMETRIC_FINGERPRINT_MAX_LENGTH);
 
 /** One switch of the notification settings the person changed (contexts/notifications). */
 const NotificationSwitchChoiceSchema = z
@@ -64,6 +88,10 @@ export interface SecureStoreEntry<TValue> {
 /** The registry (§9.7). Keys use only the characters Secure Store accepts (letters, digits, `.`, `-`, `_`). */
 export const SECURE_STORE_ENTRIES = {
   theme: { key: "prefs.theme", schema: ThemePreferenceSchema },
+  drawerStyle: { key: "prefs.drawer.style", schema: DrawerStyleSchema },
+  appLockEnabled: { key: "prefs.appLock.enabled", schema: z.boolean() },
+  appLockTimeoutMs: { key: "prefs.appLock.timeoutMs", schema: AppLockTimeoutMsSchema },
+  appLockBiometricFingerprint: { key: "prefs.appLock.enrolledBiometrics", schema: BiometricFingerprintSchema },
   onboardingCompleted: { key: "prefs.onboarding.completed", schema: z.boolean() },
   notificationSettings: { key: "prefs.notifications", schema: NotificationSettingsChoicesSchema },
 } satisfies Record<string, SecureStoreEntry<StoredJson>>;

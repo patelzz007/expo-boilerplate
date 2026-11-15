@@ -2,10 +2,18 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import * as React from "react";
 import type { TextInputInstance } from "react-native";
 
+import { cn } from "../../lib/cn";
+import { FieldSurfaceProvider } from "../../lib/field-surface";
+import { Card } from "../card";
 import { Input, inputVariants } from "../input";
 
 function digitsOnly(value: string): string {
   return value.replace(/\D/gu, "");
+}
+
+/** A cva class list as the component applies it (through `cn`, so the last fill wins). */
+function cnOf(classes: string): string {
+  return cn(classes);
 }
 
 /** The input's visible box: the `View` around the `TextInput`. */
@@ -62,6 +70,31 @@ describe("Input", () => {
     expect(screen.getByLabelText("Name")).toBeBusy();
     expect(screen.getByLabelText("Name")).toHaveProp("editable", false);
     expect(boxClassName("Name")).not.toContain("border-destructive");
+  });
+
+  it("fills its outlined box with the page colour on the page, and the borderless variant with nothing", async () => {
+    await render(<Input accessibilityLabel="Name" value="" onChange={jest.fn()} />);
+    expect(boxClassName("Name").split(" ")).toContain("bg-background");
+    expect(cnOf(inputVariants({ variant: "ghost", surface: "card" })).split(" ")).toEqual(
+      expect.arrayContaining(["bg-transparent"])
+    );
+    expect(cnOf(inputVariants({ variant: "ghost", surface: "card" })).split(" ")).not.toContain("bg-card");
+  });
+
+  it("takes the card's fill inside a card, and the popover's on a popover surface", async () => {
+    await render(
+      <>
+        <Card>
+          <Input accessibilityLabel="In a card" value="" onChange={jest.fn()} />
+        </Card>
+        <FieldSurfaceProvider surface="popover">
+          <Input accessibilityLabel="In a sheet" value="" onChange={jest.fn()} />
+        </FieldSurfaceProvider>
+      </>
+    );
+    expect(boxClassName("In a card").split(" ")).toContain("bg-card");
+    expect(boxClassName("In a card").split(" ")).not.toContain("bg-background");
+    expect(boxClassName("In a sheet").split(" ")).toContain("bg-popover");
   });
 
   it("has sizes and a borderless variant", () => {

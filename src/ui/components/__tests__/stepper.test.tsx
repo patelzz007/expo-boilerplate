@@ -79,7 +79,7 @@ describe("Stepper", () => {
 
     expect(screen.queryByRole("tab")).toBeNull();
     expect(screen.getByLabelText("Step 3 of 4: Payment, current")).toBeOnTheScreen();
-    expect(screen.getByText("Payment")).toHaveProp("className", expect.stringContaining("text-xs"));
+    expect(screen.getByText("Payment")).toHaveProp("className", expect.stringContaining("text-caption"));
   });
 
   it("takes overridden copy", async () => {

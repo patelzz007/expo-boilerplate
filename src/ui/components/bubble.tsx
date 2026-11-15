@@ -38,8 +38,8 @@ export const bubbleTextVariants = cva("font-sans", {
       received: "text-foreground",
     },
     size: {
-      sm: "text-sm",
-      md: "text-base",
+      sm: "text-body",
+      md: "text-body-lg",
     },
   },
   defaultVariants: { variant: "received", size: "md" },

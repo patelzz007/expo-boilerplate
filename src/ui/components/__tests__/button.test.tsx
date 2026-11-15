@@ -5,6 +5,12 @@ import type { ViewInstance } from "react-native";
 import { Button } from "../button";
 
 describe("Button", () => {
+  it("sets its label in Bricolage Grotesque, the one place that face appears (font-button)", async () => {
+    await render(<Button label="Save changes" onPress={jest.fn()} />);
+
+    expect(screen.getByText("Save changes")).toHaveProp("className", expect.stringContaining("font-button"));
+  });
+
   it("is an accessible button that reports presses", async () => {
     const onPress = jest.fn();
     await render(<Button label="Save" onPress={onPress} accessibilityHint="Saves your profile" />);
@@ -51,6 +57,53 @@ describe("Button", () => {
     const button = screen.getByRole("button", { name: "View on GitHub" });
     expect(button).toHaveProp("className", expect.stringContaining("min-h-9"));
     expect(button).toHaveProp("hitSlop", 4);
+  });
+
+  it("draws a secondary button on the soft surface, not as a second solid one", async () => {
+    await render(<Button label="Review changes" variant="secondary" onPress={jest.fn()} />);
+
+    const className = String(screen.getByRole("button", { name: "Review changes" }).props.className).split(" ");
+    expect(className).toEqual(expect.arrayContaining(["bg-secondary", "active:bg-surface-selected"]));
+    expect(className).not.toContain("bg-primary");
+    expect(screen.getByText("Review changes")).toHaveProp(
+      "className",
+      expect.stringContaining("text-secondary-foreground")
+    );
+  });
+
+  it("draws the spec's button: 48 pt tall, 20 pt sides, 10 pt corners, a 15 pt label, an 8 pt gap to the glyph", async () => {
+    await render(<Button label="Continue" onPress={jest.fn()} />);
+
+    const className = String(screen.getByRole("button", { name: "Continue" }).props.className).split(" ");
+    expect(className).toEqual(expect.arrayContaining(["min-h-12", "px-5", "rounded-button", "gap-2"]));
+    expect(screen.getByText("Continue")).toHaveProp("className", expect.stringContaining("text-button"));
+  });
+
+  it("darkens a solid button while it is pressed instead of fading it", async () => {
+    await render(<Button label="Continue" onPress={jest.fn()} />);
+
+    const className = String(screen.getByRole("button", { name: "Continue" }).props.className).split(" ");
+    expect(className).toContain("active:bg-primary-pressed");
+    expect(className).not.toContain("active:opacity-80");
+  });
+
+  it("gives a disabled solid button the disabled fill, at full opacity", async () => {
+    await render(<Button label="Continue" disabled onPress={jest.fn()} />);
+
+    const className = String(screen.getByRole("button", { name: "Continue" }).props.className).split(" ");
+    expect(className).toEqual(expect.arrayContaining(["bg-disabled", "opacity-100"]));
+    expect(className).not.toContain("bg-primary");
+    expect(className).not.toContain("opacity-60");
+  });
+
+  it("draws an outline button with a border and no fill", async () => {
+    await render(<Button label="Cancel" variant="outline" onPress={jest.fn()} />);
+
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveProp(
+      "className",
+      expect.stringContaining("border-input")
+    );
+    expect(screen.getByText("Cancel")).toHaveProp("className", expect.stringContaining("text-foreground"));
   });
 
   it("keeps its label on one line, whatever width it is given", async () => {

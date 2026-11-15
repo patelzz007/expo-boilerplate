@@ -109,7 +109,7 @@ describe("RelativeTime", () => {
         locale="en"
         variant="default"
         size="xs"
-        className="text-sm"
+        className="text-body"
         testID="time"
       />
     );
@@ -117,7 +117,7 @@ describe("RelativeTime", () => {
     expect(ref.current).not.toBeNull();
     const className = String(screen.getByTestId("time").props.className);
     expect(className).toContain("text-foreground");
-    expect(className).toContain("text-sm");
-    expect(className).not.toContain("text-xs");
+    expect(className).toContain("text-body");
+    expect(className).not.toContain("text-caption");
   });
 });

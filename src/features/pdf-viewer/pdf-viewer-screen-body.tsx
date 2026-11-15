@@ -84,7 +84,7 @@ export function PdfViewerScreenBody(): React.JSX.Element {
           loading={isPicking}
           testID="pdf-viewer-choose"
         />
-        <Button label={PDF_VIEWER_COPY.sample} variant="secondary" onPress={openSample} testID="pdf-viewer-sample" />
+        <Button label={PDF_VIEWER_COPY.sample} variant="outline" onPress={openSample} testID="pdf-viewer-sample" />
       </Card>
     </Screen>
   );

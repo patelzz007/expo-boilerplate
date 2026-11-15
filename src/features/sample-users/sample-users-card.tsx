@@ -131,7 +131,7 @@ function SampleUserRow({ user, onSelect }: SampleUserRowProps): React.JSX.Elemen
           {user.email} · {user.company.name}
         </MutedText>
       </View>
-      <Icon icon={ChevronRightIcon} size="md" colorClassName="accent-muted-foreground" />
+      <Icon icon={ChevronRightIcon} size="md" colorClassName="accent-icon" />
     </Pressable>
   );
 }

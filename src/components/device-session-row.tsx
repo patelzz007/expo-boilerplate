@@ -49,7 +49,7 @@ export function DeviceSessionRow({
           <Button
             label={revokeLabel}
             accessibilityLabel={`${revokeLabel} ${label}`}
-            variant="secondary"
+            variant="outline"
             onPress={onRevoke}
             loading={isRevoking}
           />

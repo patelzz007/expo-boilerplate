@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react-native";
+import { screen, within } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
 import * as React from "react";
 import { SafeAreaProvider, type Metrics } from "react-native-safe-area-context";
@@ -22,6 +22,9 @@ const METRICS: Metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
+
+/** The scroll view reports its position once a frame, so the header follows finger for finger. */
+const ONE_FRAME_MS = 16;
 
 /** The app shell's header, status bar included, in these tests: its pinned row and a subtitle line. */
 const HEADER_HEIGHT = 123;
@@ -69,6 +72,36 @@ describe("Screen", () => {
 
     expect(screen.getByTestId("screen-content")).toHaveStyle({ marginTop: PINNED_ROW_BOTTOM });
     expect(PINNED_ROW_BOTTOM + SUBTITLE_LINE).toBe(HEADER_HEIGHT);
+  });
+
+  it("under the app shell's header, sits its content straight on the page, with no sheet, and follows the scrolling", async () => {
+    await renderScreen(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <PageHeaderClearanceProvider value={HEADER_HEIGHT}>
+          <Screen testID="screen">
+            <BodyText>Content</BodyText>
+          </Screen>
+        </PageHeaderClearanceProvider>
+      </SafeAreaProvider>
+    );
+
+    expect(within(screen.getByTestId("screen-page")).getByText("Content")).toBeOnTheScreen();
+    expect(screen.getByTestId("screen-page")).not.toHaveProp("className", expect.stringContaining("bg-sheet"));
+    expect(screen.getByTestId("screen-page")).not.toHaveProp("className", expect.stringContaining("rounded-t"));
+    expect(screen.getByTestId("screen-content")).toHaveProp("scrollEventThrottle", ONE_FRAME_MS);
+  });
+
+  it("draws its own title over the content outside the shell, with no page wrapper", async () => {
+    await renderScreen(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Screen title="Locked" testID="screen">
+          <BodyText>Content</BodyText>
+        </Screen>
+      </SafeAreaProvider>
+    );
+
+    expect(screen.queryByTestId("screen-page")).toBeNull();
+    expect(screen.getByText("Content")).toBeOnTheScreen();
   });
 
   it("outside the shell, shows its own title and starts at the top", async () => {

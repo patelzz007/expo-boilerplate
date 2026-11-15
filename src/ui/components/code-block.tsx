@@ -33,8 +33,8 @@ export const codeBlockVariants = cva("w-full overflow-hidden rounded-lg border b
 export const codeBlockTextVariants = cva("font-mono text-foreground", {
   variants: {
     size: {
-      sm: "px-3 py-2 text-xs",
-      md: "px-4 py-3 text-sm",
+      sm: "px-3 py-2 text-caption",
+      md: "px-4 py-3 text-body",
     },
   },
   defaultVariants: { size: "md" },
@@ -44,8 +44,8 @@ export const codeBlockTextVariants = cva("font-mono text-foreground", {
 export const codeBlockGutterVariants = cva("border-r border-border text-right font-mono text-muted-foreground", {
   variants: {
     size: {
-      sm: "py-2 pr-2 pl-3 text-xs",
-      md: "py-3 pr-3 pl-4 text-sm",
+      sm: "py-2 pr-2 pl-3 text-caption",
+      md: "py-3 pr-3 pl-4 text-body",
     },
   },
   defaultVariants: { size: "md" },
@@ -117,10 +117,10 @@ export const CodeBlock = React.memo(
           <View className="min-h-11 flex-row items-center gap-2 border-b border-border pl-4">
             <View className="flex-1 flex-row items-center gap-2">
               {language === undefined ? null : (
-                <Text className="font-mono text-xs text-muted-foreground uppercase">{language}</Text>
+                <Text className="font-mono text-caption text-muted-foreground uppercase">{language}</Text>
               )}
               {caption === undefined ? null : (
-                <Text numberOfLines={1} className="shrink font-sans text-xs text-muted-foreground">
+                <Text numberOfLines={1} className="shrink font-sans text-caption text-muted-foreground">
                   {caption}
                 </Text>
               )}

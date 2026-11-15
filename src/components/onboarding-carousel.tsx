@@ -12,7 +12,7 @@
 //         │   ▣   │                      accent chips — drifting slower than
 //         ╰───────╯                      the page as it is swiped (parallax)
 //
-//   Secure by design                     title (Bricolage) + description
+//   Secure by design                     title (Geist Bold) + description
 //   Two-factor, app lock and …
 //
 //   ━━━ • •                              page dots — the current one a pill
@@ -142,7 +142,7 @@ export function OnboardingCarousel({
           <View className="size-8 items-center justify-center rounded-lg bg-primary">
             <BrandMark size={BRAND_ROW_MARK_SIZE} colorClassName="accent-primary-foreground" />
           </View>
-          <Text className="font-heading text-lg text-foreground">{brandName}</Text>
+          <Text className="font-sans-bold text-h3 tracking-tight text-foreground">{brandName}</Text>
         </View>
         {isLastPage ? null : (
           <Pressable
@@ -151,7 +151,7 @@ export function OnboardingCarousel({
             onPress={onFinish}
             hitSlop={8}
             className="min-h-11 justify-center px-1 active:opacity-60">
-            <Text className="font-sans-semibold text-base text-muted-foreground">{labels.skip}</Text>
+            <Text className="font-sans-semibold text-body-lg text-muted-foreground">{labels.skip}</Text>
           </Pressable>
         )}
       </View>
@@ -234,19 +234,19 @@ function OnboardingPage({ slide, index, width, scrollX }: OnboardingPageProps): 
               )}
             </View>
           </View>
-          <View className="absolute top-6 right-4 size-12 rotate-6 items-center justify-center rounded-2xl border border-border bg-card shadow-sm">
+          <View className="absolute top-6 right-4 size-12 rotate-6 items-center justify-center rounded-card border border-border bg-card shadow-sm">
             <Icon icon={firstAccent} size="md" colorClassName="accent-primary" />
           </View>
-          <View className="absolute bottom-8 left-2 size-11 -rotate-6 items-center justify-center rounded-2xl border border-border bg-card shadow-sm">
-            <Icon icon={secondAccent} size="md" colorClassName="accent-muted-foreground" />
+          <View className="absolute bottom-8 left-2 size-11 -rotate-6 items-center justify-center rounded-card border border-border bg-card shadow-sm">
+            <Icon icon={secondAccent} size="md" colorClassName="accent-icon" />
           </View>
         </View>
       </StyledAnimatedView>
       <StyledAnimatedView className="gap-3" style={textStyle}>
-        <Text accessibilityRole="header" className="font-heading text-3xl text-foreground">
+        <Text accessibilityRole="header" className="font-sans-bold text-h1 tracking-tight text-foreground">
           {slide.title}
         </Text>
-        <Text className="font-sans text-base text-muted-foreground">{slide.description}</Text>
+        <Text className="font-sans text-body-lg text-muted-foreground">{slide.description}</Text>
       </StyledAnimatedView>
     </View>
   );

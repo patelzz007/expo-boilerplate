@@ -55,6 +55,7 @@ import {
 } from "react-native";
 
 import { cn } from "../lib/cn";
+import { FieldSurfaceProvider } from "../lib/field-surface";
 import {
   clampPdfPageIndex,
   firstPdfMatchFrom,
@@ -302,7 +303,7 @@ function PdfStatus({ state, onRetry, onOpenExternally, labels, testID }: PdfStat
             title={labels.failureTitle}
             message={labels.failures[state.failure]}
             {...partTestId(testID, "failed")}>
-            {onRetry === undefined ? null : <Button label={labels.retry} variant="secondary" onPress={onRetry} />}
+            {onRetry === undefined ? null : <Button label={labels.retry} variant="outline" onPress={onRetry} />}
             {onOpenExternally === undefined || state.failure === "not_a_pdf" || state.failure === "empty" ? null : (
               <Button label={labels.openExternally} variant="ghost" icon={ShareIcon} onPress={onOpenExternally} />
             )}
@@ -584,7 +585,7 @@ function PdfDocument({
         />
         <Text
           accessibilityLabel={pageCount === 0 ? undefined : labels.pageIndicator(pageIndex + 1, pageCount)}
-          className="min-w-0 shrink text-center font-sans-medium text-sm text-foreground"
+          className="min-w-0 shrink text-center font-sans-medium text-body text-foreground"
           accessibilityLiveRegion="polite"
           numberOfLines={1}>
           {pageCount === 0 ? "" : labels.pageIndicatorShort(pageIndex + 1, pageCount)}
@@ -608,7 +609,7 @@ function PdfDocument({
           disabled={!isZoomed}
           {...partTestId(testID, "zoom-out")}
         />
-        <Text className="w-12 text-center font-mono text-xs text-muted-foreground" {...partTestId(testID, "zoom")}>
+        <Text className="w-12 text-center font-mono text-caption text-muted-foreground" {...partTestId(testID, "zoom")}>
           {formatPdfZoom(zoom)}
         </Text>
         <IconButton
@@ -791,22 +792,25 @@ function PdfSearchBar({
       accessibilityRole="search"
       className="flex-row items-center gap-1 border-b border-border bg-card px-2 py-1.5"
       {...partTestId(testID, "search-bar")}>
-      <Input
-        value={query}
-        onChange={onQueryChange}
-        onSubmitEditing={onSubmit}
-        placeholder={labels.searchPlaceholder}
-        accessibilityLabel={labels.searchPlaceholder}
-        returnKeyType="search"
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoFocus
-        size="sm"
-        className="min-w-0 flex-1"
-        {...partTestId(testID, "search-input")}
-      />
+      {/* The search bar is card-coloured, so its field takes the card's fill. */}
+      <FieldSurfaceProvider surface="card">
+        <Input
+          value={query}
+          onChange={onQueryChange}
+          onSubmitEditing={onSubmit}
+          placeholder={labels.searchPlaceholder}
+          accessibilityLabel={labels.searchPlaceholder}
+          returnKeyType="search"
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoFocus
+          size="sm"
+          className="min-w-0 flex-1"
+          {...partTestId(testID, "search-input")}
+        />
+      </FieldSurfaceProvider>
       <Text
-        className="font-sans text-xs text-muted-foreground"
+        className="font-sans text-caption text-muted-foreground"
         accessibilityLiveRegion="polite"
         numberOfLines={1}
         {...partTestId(testID, "search-status")}>
@@ -922,8 +926,8 @@ const PdfPage = React.memo(function PdfPage({
         />
       ) : image.status === "failed" ? (
         <View className="size-full items-center justify-center gap-2 p-4">
-          <Icon icon={FileWarningIcon} size="lg" colorClassName="accent-muted-foreground" />
-          <Text className="text-center font-sans text-sm text-muted-foreground">{failedLabel}</Text>
+          <Icon icon={FileWarningIcon} size="lg" colorClassName="accent-icon" />
+          <Text className="text-center font-sans text-body text-muted-foreground">{failedLabel}</Text>
         </View>
       ) : (
         <SkeletonGroup className="size-full">

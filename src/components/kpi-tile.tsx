@@ -65,8 +65,8 @@ const SENTIMENT_CLASSES: Readonly<
 };
 
 const SIZE_CLASSES: Readonly<Record<"default" | "hero", { readonly value: string; readonly label: string }>> = {
-  default: { value: "text-2xl", label: "text-sm" },
-  hero: { value: "text-5xl", label: "text-base" },
+  default: { value: "text-h2 tracking-tight", label: "text-body" },
+  hero: { value: "text-display tracking-tight", label: "text-body-lg" },
 };
 
 /** What a screen reader says for the change ("Up 12.4% vs previous 30 days", "No change vs previous 7 days"). */
@@ -97,7 +97,7 @@ export function KpiTile({
       testID={testID}>
       <Text className={`font-sans-medium text-muted-foreground ${sizeClasses.label}`}>{label}</Text>
       <Text
-        className={`font-sans-semibold text-foreground ${sizeClasses.value}`}
+        className={`font-sans-bold text-foreground tabular-nums ${sizeClasses.value}`}
         numberOfLines={1}
         adjustsFontSizeToFit>
         {value}
@@ -105,7 +105,7 @@ export function KpiTile({
       <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
         <ChangePill change={change} />
         {change.status === "change" ? (
-          <Text className="font-sans text-xs text-muted-foreground">{comparisonLabel}</Text>
+          <Text className="font-sans text-caption text-muted-foreground">{comparisonLabel}</Text>
         ) : null}
       </View>
       {trend === undefined ? null : <Sparkline values={trend.values} color={trend.color} />}
@@ -119,13 +119,13 @@ interface ChangePillProps {
 
 function ChangePill({ change }: ChangePillProps): React.JSX.Element {
   if (change.status === "noPrevious") {
-    return <Text className="font-sans text-xs text-muted-foreground">{change.label}</Text>;
+    return <Text className="font-sans text-caption text-muted-foreground">{change.label}</Text>;
   }
   const classes = SENTIMENT_CLASSES[change.sentiment];
   return (
     <View className={`flex-row items-center gap-0.5 rounded-full py-0.5 pr-2 pl-1.5 ${classes.container}`}>
       <Icon icon={DIRECTION_ICONS[change.direction]} size="sm" weight="bold" colorClassName={classes.icon} />
-      <Text className={`font-sans-semibold text-xs ${classes.text}`}>{change.label}</Text>
+      <Text className={`font-sans-semibold text-caption ${classes.text}`}>{change.label}</Text>
     </View>
   );
 }

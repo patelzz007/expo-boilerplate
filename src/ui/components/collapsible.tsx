@@ -49,7 +49,7 @@ export const collapsibleTriggerVariants = cva("flex-row items-center gap-3 activ
 
 export const collapsibleTriggerLabelVariants = cva("flex-1 font-sans-medium text-foreground", {
   variants: {
-    size: { md: "text-base", sm: "text-sm" },
+    size: { md: "text-body-lg", sm: "text-body" },
   },
   defaultVariants: { size: "md" },
 });
@@ -166,9 +166,9 @@ export const CollapsibleTrigger = React.memo(
         onPress={toggle}
         testID={testID}
         className={cn(collapsibleTriggerVariants({ variant, size }), className)}>
-        {icon === undefined ? null : <Icon icon={icon} size="md" colorClassName="accent-muted-foreground" />}
+        {icon === undefined ? null : <Icon icon={icon} size="md" colorClassName="accent-icon" />}
         <Text className={collapsibleTriggerLabelVariants({ size })}>{label}</Text>
-        <Icon icon={open ? ChevronUpIcon : ChevronDownIcon} size="md" colorClassName="accent-muted-foreground" />
+        <Icon icon={open ? ChevronUpIcon : ChevronDownIcon} size="md" colorClassName="accent-icon" />
       </Pressable>
     );
   })

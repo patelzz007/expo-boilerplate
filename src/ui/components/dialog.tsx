@@ -19,15 +19,16 @@ import * as React from "react";
 import { Modal, Pressable, Text, type TextInstance, View, type ViewInstance } from "react-native";
 
 import { cn } from "../lib/cn";
+import { FieldSurfaceProvider } from "../lib/field-surface";
 import { resolveControlState } from "../lib/control-state";
 import { useReduceMotion } from "../lib/use-reduce-motion";
 
-export const dialogVariants = cva("w-full gap-4 rounded-xl border bg-popover p-5 shadow-lg", {
+export const dialogVariants = cva("w-full gap-4 rounded-3xl border bg-popover p-6 shadow-lg", {
   variants: {
-    /** `destructive`: the dialog is about an irreversible action — its edge carries the destructive tone. */
+    /** `destructive`: the dialog is about an irreversible action: its confirm button says so in red, its edge stays quiet. */
     variant: {
       default: "border-border",
-      destructive: "border-destructive",
+      destructive: "",
     },
     size: {
       sm: "max-w-sm",
@@ -134,7 +135,8 @@ export const Dialog = React.memo(
             accessibilityState={accessibilityState}
             testID={testID}
             className={cn(dialogVariants({ variant, size, state }), className)}>
-            {children}
+            {/* Fields in a dialog take its popover fill. */}
+            <FieldSurfaceProvider surface="popover">{children}</FieldSurfaceProvider>
           </View>
         </View>
       </Modal>
@@ -174,7 +176,7 @@ export const DialogTitle = React.memo(
         ref={ref}
         accessibilityRole="header"
         testID={testID}
-        className={cn("font-heading text-lg text-foreground", className)}>
+        className={cn("font-heading text-h3 text-foreground", className)}>
         {children}
       </Text>
     );
@@ -188,7 +190,7 @@ export const DialogDescription = React.memo(
     ref
   ): React.JSX.Element {
     return (
-      <Text ref={ref} testID={testID} className={cn("font-sans text-base text-muted-foreground", className)}>
+      <Text ref={ref} testID={testID} className={cn("font-sans text-body-lg text-muted-foreground", className)}>
         {children}
       </Text>
     );

@@ -4,6 +4,7 @@
 
 import ChartColumnIcon from "lucide-react-native/icons/chart-column";
 import FileTextIcon from "lucide-react-native/icons/file-text";
+import LockIcon from "lucide-react-native/icons/lock";
 import PaletteIcon from "lucide-react-native/icons/palette";
 import ScanQrCodeIcon from "lucide-react-native/icons/scan-qr-code";
 
@@ -44,6 +45,16 @@ export const HOME_HIGHLIGHTS: readonly HomeHighlight[] = [
     body: "Point your camera at a code to read a link, a Wi-Fi network or a contact.",
     action: "Scan a code",
     route: ROUTES.qrScanner,
+    isTab: false,
+  },
+  {
+    key: "app-lock",
+    icon: LockIcon,
+    tone: "green",
+    title: "Lock the app",
+    body: "Ask for your face, fingerprint or passcode whenever you come back to the app.",
+    action: "Set up app lock",
+    route: ROUTES.appLock,
     isTab: false,
   },
   {

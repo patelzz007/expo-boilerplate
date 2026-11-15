@@ -29,6 +29,7 @@ import {
 
 import { cn } from "../lib/cn";
 import { isInactiveState, resolveControlState } from "../lib/control-state";
+import { FIELD_SURFACE_FILL, useFieldSurface } from "../lib/field-surface";
 import type { ValueHandler } from "../lib/value-handler";
 import { BottomSheet, SheetOptionRow } from "./bottom-sheet";
 import { Icon, type LucideIcon } from "./icon";
@@ -38,14 +39,20 @@ type FocusHandler = (event: NativeSyntheticEvent<TargetedEvent>) => void;
 
 export const selectTriggerVariants = cva("flex-row items-center gap-3 border active:opacity-70", {
   variants: {
-    /** `default`: an input on the card colour. `muted`: a borderless, filled field (a toolbar, a dense form). */
+    /** `default`: an outlined input in the fill of the surface under it. `muted`: a borderless, filled field (a toolbar, a dense form). */
     variant: {
-      default: "border-input bg-card",
-      muted: "border-transparent bg-muted",
+      default: "border-input",
+      muted: "border-transparent",
+    },
+    /** The surface the field sits on (lib/field-surface.ts): the outlined field takes its fill. */
+    surface: {
+      page: FIELD_SURFACE_FILL.page,
+      card: FIELD_SURFACE_FILL.card,
+      popover: FIELD_SURFACE_FILL.popover,
     },
     size: {
-      md: "min-h-12 rounded-xl px-3.5 py-2.5",
-      sm: "min-h-11 rounded-lg px-3 py-2",
+      md: "min-h-12 rounded-button px-3.5 py-2.5",
+      sm: "min-h-11 rounded-button px-3 py-2",
     },
     state: {
       default: "",
@@ -54,12 +61,14 @@ export const selectTriggerVariants = cva("flex-row items-center gap-3 border act
       error: "border-destructive",
     },
   },
-  defaultVariants: { variant: "default", size: "md", state: "default" },
+  // The muted field keeps its own well on every surface.
+  compoundVariants: [{ variant: "muted", className: "bg-muted" }],
+  defaultVariants: { variant: "default", size: "md", state: "default", surface: "page" },
 });
 
 export const selectValueVariants = cva("font-sans", {
   variants: {
-    size: { md: "text-base", sm: "text-sm" },
+    size: { md: "text-body-lg", sm: "text-body" },
     /** No option is chosen: the placeholder shows, muted. */
     placeholder: { true: "text-muted-foreground", false: "text-foreground" },
   },
@@ -159,6 +168,7 @@ export const SelectTrigger = React.memo(
     },
     ref
   ): React.JSX.Element {
+    const surface = useFieldSurface();
     const state = resolveControlState({ disabled, loading, invalid });
     const isInactive = isInactiveState(state);
     const accessibilityState = React.useMemo(
@@ -178,16 +188,14 @@ export const SelectTrigger = React.memo(
         onFocus={onFocus}
         onBlur={onBlur}
         testID={testID}
-        className={cn(selectTriggerVariants({ variant, size, state }), className)}>
-        {leadingIcon === undefined ? null : (
-          <Icon icon={leadingIcon} size="md" colorClassName="accent-muted-foreground" />
-        )}
+        className={cn(selectTriggerVariants({ variant, size, state, surface }), className)}>
+        {leadingIcon === undefined ? null : <Icon icon={leadingIcon} size="md" colorClassName="accent-icon" />}
         <View className="flex-1 gap-0.5">
           <Text className={selectValueVariants({ size, placeholder: isPlaceholder })} numberOfLines={1}>
             {valueLabel ?? placeholder ?? ""}
           </Text>
           {valueDescription === undefined ? null : (
-            <Text className="font-sans text-xs text-muted-foreground" numberOfLines={1}>
+            <Text className="font-sans text-caption text-muted-foreground" numberOfLines={1}>
               {valueDescription}
             </Text>
           )}
@@ -195,7 +203,7 @@ export const SelectTrigger = React.memo(
         {loading ? (
           <ActivityIndicator size="small" colorClassName="accent-muted-foreground" />
         ) : (
-          <Icon icon={ChevronDownIcon} size="md" colorClassName="accent-muted-foreground" />
+          <Icon icon={ChevronDownIcon} size="md" colorClassName="accent-icon" />
         )}
       </Pressable>
     );
@@ -287,7 +295,7 @@ export const SelectOptionSheet: SelectOptionSheetComponent = React.memo(
               autoCorrect={false}
               autoFocus={autoFocusSearch}
               returnKeyType="search"
-              className="min-h-11 rounded-xl border border-input bg-card px-3.5 py-2.5 font-sans text-base text-foreground"
+              className="min-h-11 rounded-button border border-input bg-popover px-3.5 py-2.5 font-sans text-body-lg text-foreground"
             />
           ) : null}
           <FlatList

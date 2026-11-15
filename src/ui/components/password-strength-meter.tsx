@@ -80,7 +80,7 @@ export const passwordStrengthBadgeVariants = cva("flex-row items-center gap-1.5 
   defaultVariants: { tone: "weak" },
 });
 
-export const passwordStrengthBadgeTextVariants = cva("font-sans-medium text-xs", {
+export const passwordStrengthBadgeTextVariants = cva("font-sans-medium text-caption", {
   variants: {
     tone: {
       weak: "text-destructive-foreground",
@@ -211,7 +211,7 @@ export const PasswordStrengthMeter = React.memo(
         <View
           accessibilityLiveRegion="polite"
           className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <Text className="font-sans-medium text-xs text-muted-foreground">{title}</Text>
+          <Text className="font-sans-medium text-caption text-muted-foreground">{title}</Text>
           <View className={passwordStrengthBadgeVariants({ tone })}>
             <Icon icon={glyph.icon} size="sm" colorClassName={glyph.colorClassName} />
             <Text className={passwordStrengthBadgeTextVariants({ tone })}>{label}</Text>
@@ -269,7 +269,7 @@ function StrengthChecklist({
           />
           <Text
             className={cn(
-              "min-w-0 shrink font-sans text-xs",
+              "min-w-0 shrink font-sans text-caption",
               criterion.met ? "text-foreground" : "text-muted-foreground"
             )}>
             {criterion.label}

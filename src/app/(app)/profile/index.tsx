@@ -9,13 +9,13 @@
 import { useForm } from "@tanstack/react-form";
 import { OwnProfileEditableFieldsSchema } from "@/shared";
 import * as React from "react";
-import { View } from "react-native";
+import { Text, View } from "react-native";
 import type { z } from "zod";
 
 import { Avatar } from "@/ui/components/avatar";
 import { Button } from "@/ui/components/button";
 import { Card } from "@/ui/components/card";
-import { DetailList } from "@/ui/components/detail-list";
+import { MutedText } from "@/ui/components/text";
 import { TextField } from "@/ui/components/text-field";
 import { Screen } from "../../../components/screen";
 import { DemoDatesSection } from "../../../contexts/identity";
@@ -82,28 +82,34 @@ function ProfileEditor({ profile, onSave }: ProfileEditorProps): React.JSX.Eleme
 
   return (
     <>
-      <Card>
-        <View className="flex-row items-center gap-4">
-          <Avatar name={profile.fullName} imageUrl={null} />
-          <View className="flex-1">
-            <DetailList items={[{ label: "Email", value: profile.email }]} />
-          </View>
+      {/* Who this is, on the page itself: the picture, the name, the email under it. */}
+      <View className="flex-row items-center gap-4" testID="profile-identity">
+        <Avatar name={profile.fullName} imageUrl={null} />
+        <View className="flex-1 gap-0.5">
+          <Text className="font-sans-bold text-h3 tracking-tight text-foreground" numberOfLines={1}>
+            {profile.fullName}
+          </Text>
+          <MutedText numberOfLines={1} accessibilityLabel={`Email: ${profile.email}`}>
+            {profile.email}
+          </MutedText>
         </View>
+      </View>
+      <Card>
+        <form.Field name="fullName">
+          {(field): React.JSX.Element => (
+            <TextField
+              label="Full name"
+              value={field.state.value}
+              onChange={field.handleChange}
+              onBlur={field.handleBlur}
+              error={visibleFieldError(field.state.meta)}
+              autoComplete="name"
+              textContentType="name"
+            />
+          )}
+        </form.Field>
+        <Button label="Save changes" onPress={submit} />
       </Card>
-      <form.Field name="fullName">
-        {(field): React.JSX.Element => (
-          <TextField
-            label="Full name"
-            value={field.state.value}
-            onChange={field.handleChange}
-            onBlur={field.handleBlur}
-            error={visibleFieldError(field.state.meta)}
-            autoComplete="name"
-            textContentType="name"
-          />
-        )}
-      </form.Field>
-      <Button label="Save changes" onPress={submit} />
     </>
   );
 }

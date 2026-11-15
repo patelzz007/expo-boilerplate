@@ -10,6 +10,7 @@ import { type NativeSyntheticEvent, Pressable, type TargetedEvent, Text, View, t
 import { cn } from "../lib/cn";
 import { isInactiveState, resolveControlState, type ControlState } from "../lib/control-state";
 import type { ValueHandler } from "../lib/value-handler";
+import { ToggleMark, ToggleMarkScope } from "./toggle-mark";
 
 /** The group: its rows stacked. */
 export const radioGroupVariants = cva("", {
@@ -23,11 +24,11 @@ export const radioGroupVariants = cva("", {
 });
 
 /** One option's pressable row. */
-export const radioItemVariants = cva("min-h-11 flex-row items-center gap-3 py-2 active:opacity-80", {
+export const radioItemVariants = cva("min-h-12 flex-row items-center gap-3 py-2.5 active:opacity-80", {
   variants: {
     variant: {
       default: "",
-      card: "rounded-xl border border-border bg-card px-3.5",
+      card: "rounded-card border border-border bg-card px-4",
     },
     selected: { true: "", false: "" },
     disabled: { true: "opacity-60", false: "" },
@@ -40,7 +41,7 @@ export const radioItemVariants = cva("min-h-11 flex-row items-center gap-3 py-2 
 export const radioIndicatorVariants = cva("items-center justify-center rounded-full border-2", {
   variants: {
     size: { md: "size-6", sm: "size-5" },
-    selected: { true: "border-primary", false: "border-input" },
+    selected: { true: "border-primary", false: "border-control-ring" },
     state: { default: "", loading: "", disabled: "", error: "border-destructive" },
   },
   defaultVariants: { size: "md", selected: false, state: "default" },
@@ -53,7 +54,7 @@ export const radioDotVariants = cva("rounded-full bg-primary", {
 });
 
 const radioLabelVariants = cva("font-sans text-foreground", {
-  variants: { size: { md: "text-base", sm: "text-sm" } },
+  variants: { size: { md: "text-body-lg", sm: "text-body" } },
   defaultVariants: { size: "md" },
 });
 
@@ -145,13 +146,14 @@ const RadioRow = React.memo(function RadioRow({
       onFocus={onFocus}
       onBlur={onBlur}
       className={radioItemVariants({ variant, selected, disabled: option.disabled === true && !groupInactive })}>
-      <View className={radioIndicatorVariants({ size, selected, state })}>
-        {selected ? <View className={radioDotVariants({ size })} /> : null}
-      </View>
+      {/* The dot pops in when chosen (toggle-mark.tsx); the one shown at first stays still. */}
+      <ToggleMarkScope className={radioIndicatorVariants({ size, selected, state })}>
+        {selected ? <ToggleMark className={radioDotVariants({ size })} /> : null}
+      </ToggleMarkScope>
       <View className="flex-1 gap-0.5">
         <Text className={radioLabelVariants({ size })}>{option.label}</Text>
         {option.description === undefined ? null : (
-          <Text className="font-sans text-sm text-muted-foreground">{option.description}</Text>
+          <Text className="font-sans text-body text-muted-foreground">{option.description}</Text>
         )}
       </View>
     </Pressable>

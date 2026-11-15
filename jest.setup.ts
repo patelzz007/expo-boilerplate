@@ -6,7 +6,8 @@
 // the file picker (expo-document-picker) and the share sheet (expo-sharing) are fakes each test can
 // fill, and random UUIDs come from Node (expo-crypto). The camera is mocked per suite by the QR
 // scanner's tests (test/expo-camera-mock.tsx). Every query client a test creates is disposed after
-// the test, so no cache timer keeps the worker alive.
+// the test, so no cache timer keeps the worker alive. React Native's idle callbacks run on the next timer
+// tick (test/idle-callbacks.ts).
 
 import "@testing-library/react-native/matchers";
 import { cleanup } from "@testing-library/react-native";
@@ -21,9 +22,11 @@ import * as mockFileSystem from "./test/expo-file-system-fake";
 import * as mockImagePicker from "./test/expo-image-picker-fake";
 import * as mockSharing from "./test/expo-sharing-fake";
 import { disposeTrackedQueryClients } from "./test/query-clients";
+import { installIdleCallbacks } from "./test/idle-callbacks";
 import { memorySecureStore as mockSecureStore } from "./test/secure-store-memory";
 import * as mockUniwind from "./test/uniwind-mock";
 
+installIdleCallbacks();
 jest.mock("expo-secure-store", () => mockSecureStore);
 jest.mock("uniwind", () => mockUniwind);
 jest.mock("expo-blur", () => mockBlur);

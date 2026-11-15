@@ -1,8 +1,11 @@
 // Typography: the type roles every screen uses. Presentational, themeable
 // (token utilities only), and they scale with the system font size. Each role
-// sets its typeface (src/lib/fonts.ts): Bricolage Grotesque for headings,
-// Geist for everything else, Geist Mono for codes. Weights are families
-// (`font-sans-medium`), never weight utilities (`font-medium`).
+// is one row of the mobile type scale (packages/tokens mobile-typography.ts:
+// `text-h2` sets 24 pt on a 32 pt line) with its typeface (src/lib/fonts.ts,
+// ADR 079): Geist Bold for titles, Geist SemiBold (`font-heading`) for section
+// titles, Geist Medium for labels, Geist for everything else, Geist Mono for
+// codes. Weights are families (`font-sans-medium`), never weight utilities
+// (`font-medium`).
 //
 // Every role is one variant of `textVariants`, forwards its ref to the native
 // `Text` and takes a `className` that is merged last (so a caller can add
@@ -22,19 +25,19 @@ export const textVariants = cva("", {
   variants: {
     variant: {
       /** A screen or section title. */
-      heading: "font-heading text-2xl text-foreground",
+      heading: "font-sans-bold text-h2 tracking-tight text-foreground",
       /** A section title inside a screen. */
-      subheading: "font-heading text-lg text-foreground",
+      subheading: "font-heading text-h3 text-foreground",
       /** Running text. */
-      body: "font-sans text-base text-foreground",
+      body: "font-sans text-body-lg text-foreground",
       /** Secondary text: hints, captions, metadata. */
-      muted: "font-sans text-sm text-muted-foreground",
+      muted: "font-sans text-body text-muted-foreground",
       /** A form field's label. */
-      label: "font-sans-medium text-sm text-foreground",
+      label: "font-sans-medium text-label text-foreground",
       /** A field or form error. */
-      error: "font-sans text-sm text-destructive-foreground",
+      error: "font-sans text-body text-destructive-foreground",
       /** A code, key or identifier. */
-      code: "font-mono text-base text-foreground",
+      code: "font-mono text-body-lg text-foreground",
     },
   },
   defaultVariants: { variant: "body" },

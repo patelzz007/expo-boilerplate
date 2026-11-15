@@ -15,10 +15,11 @@ import SmartphoneIcon from "lucide-react-native/icons/smartphone";
 import SunMoonIcon from "lucide-react-native/icons/sun-moon";
 import UserIcon from "lucide-react-native/icons/user";
 import * as React from "react";
+import { withRootGate } from "../../runtime/root-navigator";
 
-import { OnboardingCarousel, type OnboardingLabels, type OnboardingSlide } from "../components/onboarding-carousel";
-import { usePreferencesCommands } from "../features/preferences/facade";
-import { useReadyRuntime } from "../runtime/runtime-context";
+import { OnboardingCarousel, type OnboardingLabels, type OnboardingSlide } from "../../components/onboarding-carousel";
+import { usePreferencesCommands } from "../../features/preferences/facade";
+import { useReadyRuntime } from "../../runtime/runtime-context";
 
 const LABELS: OnboardingLabels = {
   skip: "Skip",
@@ -54,7 +55,7 @@ function slidesFor(appName: string): readonly OnboardingSlide[] {
   ];
 }
 
-export default function OnboardingScreen(): React.JSX.Element {
+function OnboardingScreen(): React.JSX.Element {
   const { appName } = useReadyRuntime();
   const preferences = usePreferencesCommands();
   const slides = React.useMemo((): readonly OnboardingSlide[] => slidesFor(appName), [appName]);
@@ -69,3 +70,5 @@ export default function OnboardingScreen(): React.JSX.Element {
     />
   );
 }
+
+export default withRootGate(["onboarding"], OnboardingScreen);

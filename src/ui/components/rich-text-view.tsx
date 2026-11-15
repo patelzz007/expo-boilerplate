@@ -1,8 +1,8 @@
 // A broadcast's rich body drawn natively (ADR 073): from the stored JSON, never from HTML, so only the
 // allowed nodes can appear. Marks nest as Text runs; links and the call-to-action open through the
 // caller (`onOpenLink`), which decides how a URL is opened; tables scroll sideways; code blocks are the
-// kit's CodeBlock with the caller's Copy. Data-agnostic: an image shows only when the caller resolves
-// its Files id to an address.
+// kit's CodeBlock with the caller's Copy. Data-agnostic: an image shows only when the
+// API gave it an address (`src`, enhancement 5.4).
 
 import type {
   RichTextBlock,
@@ -37,8 +37,6 @@ export interface RichTextViewProps {
   readonly onOpenLink: (href: string) => void;
   /** Copy a code block's text; without it code blocks have no Copy button. */
   readonly onCopyCode?: ((code: string) => void) | undefined;
-  /** The address of an image the body holds (a Files id); undefined hides the image. */
-  readonly imageUrl?: ((fileId: string) => string | undefined) | undefined;
   readonly className?: string | undefined;
   readonly testID?: string | undefined;
 }
@@ -128,7 +126,6 @@ function plainText(inlines: readonly RichTextInline[]): string {
 interface BlockContext {
   readonly onOpenLink: (href: string) => void;
   readonly onCopyCode: ((code: string) => void) | undefined;
-  readonly imageUrl: ((fileId: string) => string | undefined) | undefined;
 }
 
 function Blocks({
@@ -162,7 +159,7 @@ function ListItems({
     <View className="gap-1.5">
       {positioned(items, "li").map(({ id, item }, position): React.JSX.Element => (
         <View key={id} className="flex-row gap-2">
-          <Text className="font-sans text-base text-muted-foreground">
+          <Text className="font-sans text-body-lg text-muted-foreground">
             {ordered ? `${String(start + position)}.` : "•"}
           </Text>
           <View className="flex-1">
@@ -241,7 +238,7 @@ function CallToActionButton({
   return (
     <View className="gap-1">
       <Button label={label} onPress={handlePress} accessibilityHint={`Opens ${richTextLinkHost(href)}`} />
-      <Text className="text-center font-sans text-xs text-muted-foreground">{richTextLinkHost(href)}</Text>
+      <Text className="text-center font-sans text-caption text-muted-foreground">{richTextLinkHost(href)}</Text>
     </View>
   );
 }
@@ -266,7 +263,7 @@ function Block({
         <Inlines
           inlines={block.content ?? []}
           onOpenLink={context.onOpenLink}
-          className="font-sans text-base text-foreground"
+          className="font-sans text-body-lg text-foreground"
         />
       );
     case "heading":
@@ -275,7 +272,7 @@ function Block({
           <Inlines
             inlines={block.content ?? []}
             onOpenLink={context.onOpenLink}
-            className={cn("font-heading text-foreground", block.attrs.level === 2 ? "text-xl" : "text-lg")}
+            className={cn("font-heading text-foreground", block.attrs.level === 2 ? "text-h3" : "text-h4")}
           />
         </Text>
       );
@@ -300,7 +297,7 @@ function Block({
     case "horizontalRule":
       return <View className="h-px bg-border" />;
     case "image": {
-      const uri = context.imageUrl?.(block.attrs.fileId);
+      const uri = block.attrs.src;
       return uri === undefined ? null : <BodyImage uri={uri} alt={block.attrs.alt} />;
     }
     case "callToAction":
@@ -317,13 +314,10 @@ function Block({
 /** A broadcast body as the app's inbox shows it. */
 export const RichTextView = React.memo(
   React.forwardRef<ViewInstance, RichTextViewProps>(function RichTextView(
-    { document, onOpenLink, onCopyCode, imageUrl, variant = "default", className, testID },
+    { document, onOpenLink, onCopyCode, variant = "default", className, testID },
     ref
   ): React.JSX.Element {
-    const context = React.useMemo(
-      (): BlockContext => ({ onOpenLink, onCopyCode, imageUrl }),
-      [imageUrl, onCopyCode, onOpenLink]
-    );
+    const context = React.useMemo((): BlockContext => ({ onOpenLink, onCopyCode }), [onCopyCode, onOpenLink]);
     return (
       <View ref={ref} className={cn(richTextViewVariants({ variant }), className)} testID={testID}>
         <Blocks blocks={document.content} context={context} />

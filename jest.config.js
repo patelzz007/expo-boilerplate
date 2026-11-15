@@ -31,6 +31,8 @@ module.exports = {
     "<rootDir>/src/**/__tests__/**/*.test.{ts,tsx}",
     "<rootDir>/test/__tests__/**/*.test.{ts,tsx}",
     "<rootDir>/config-plugins/__tests__/**/*.test.ts",
+    "<rootDir>/scripts/**/__tests__/**/*.test.ts",
+    "<rootDir>/build-env/__tests__/**/*.test.ts",
   ],
   clearMocks: true,
   restoreMocks: true,

@@ -146,7 +146,7 @@ function IconDemo(): React.JSX.Element {
       <View className="flex-row items-center gap-3">
         <Icon icon={StarIcon} colorClassName="accent-primary" />
         <Icon icon={StarIcon} weight="bold" colorClassName="accent-primary" />
-        <Icon icon={BellIcon} colorClassName="accent-muted-foreground" />
+        <Icon icon={BellIcon} colorClassName="accent-icon" />
         <Icon icon={BellIcon} weight="bold" colorClassName="accent-destructive-foreground" />
       </View>
     </DemoBlock>
@@ -254,7 +254,7 @@ function InputGroupDemo(): React.JSX.Element {
           onPress={clearQuery}
           hitSlop={8}
           className="size-7 items-center justify-center rounded-full active:opacity-60">
-          <Icon icon={XIcon} size="sm" colorClassName="accent-muted-foreground" />
+          <Icon icon={XIcon} size="sm" colorClassName="accent-icon" />
         </Pressable>
       ),
     [clearQuery, query.length]

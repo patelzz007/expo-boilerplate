@@ -1,4 +1,6 @@
 import { createTestRuntime, TEST_RAW_ENV, testRuntimeInputs } from "../../../test/app-harness";
+import { memorySecureStore } from "../../../test/secure-store-memory";
+import { preferencesActions } from "../../features/preferences/actions";
 import { DEFAULT_JSON_PLACEHOLDER_URL, MOBILE_ENV_EXAMPLES } from "../../lib/env";
 import { createAppRuntime } from "../app-runtime";
 
@@ -22,5 +24,16 @@ describe("createAppRuntime", () => {
     expect(runtime.kind).toBe("ready");
     expect(runtime.env).toMatchObject({ apiBaseUrl: null, jsonPlaceholderUrl: DEFAULT_JSON_PLACEHOLDER_URL });
     expect(runtime.appName).toBe("hello-world");
+  });
+
+  it("resetAppLock turns the lock off and forgets the fingerprint", async () => {
+    const runtime = createTestRuntime();
+    runtime.preferencesStore.dispatch(preferencesActions.appLockTurnedOn());
+    memorySecureStore.seed("prefs.appLock.enrolledBiometrics", JSON.stringify("3:1"));
+
+    await runtime.resetAppLock();
+
+    expect(runtime.preferencesStore.getState().appLock.enabled).toBe(false);
+    expect(memorySecureStore.peek("prefs.appLock.enrolledBiometrics")).toBeNull();
   });
 });

@@ -39,7 +39,7 @@ describe("Bubble", () => {
   it("has a compact size for its padding and text", async () => {
     await render(<Bubble size="sm" text="ok" testID="bubble" />);
     expect(screen.getByTestId("bubble")).toHaveProp("className", expect.stringContaining("py-1.5"));
-    expect(screen.getByText("ok")).toHaveProp("className", expect.stringContaining("text-sm"));
+    expect(screen.getByText("ok")).toHaveProp("className", expect.stringContaining("text-body"));
   });
 
   it("takes an accessible name for the whole bubble", async () => {
@@ -48,13 +48,13 @@ describe("Bubble", () => {
   });
 
   it("merges the caller's classNames last", async () => {
-    await render(<Bubble text="Wide" className="max-w-full rounded-lg" textClassName="text-lg" testID="bubble" />);
+    await render(<Bubble text="Wide" className="max-w-full rounded-lg" textClassName="text-h3" testID="bubble" />);
     const className = String(screen.getByTestId("bubble").props.className);
     expect(className).toContain("max-w-full");
     expect(className).not.toContain("max-w-4/5");
     expect(className).not.toContain("rounded-2xl");
-    expect(screen.getByText("Wide")).toHaveProp("className", expect.stringContaining("text-lg"));
-    expect(screen.getByText("Wide")).not.toHaveProp("className", expect.stringContaining("text-base"));
+    expect(screen.getByText("Wide")).toHaveProp("className", expect.stringContaining("text-h3"));
+    expect(screen.getByText("Wide")).not.toHaveProp("className", expect.stringContaining("text-body-lg"));
   });
 
   it("forwards its ref", async () => {

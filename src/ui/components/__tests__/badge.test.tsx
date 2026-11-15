@@ -45,7 +45,7 @@ describe("Badge", () => {
   it("has a compact size", async () => {
     await render(<Badge label="New" size="sm" testID="badge" />);
     expect(classNameOf("badge").split(" ")).toContain("px-2");
-    expect(screen.getByText("New")).toHaveProp("className", expect.stringContaining("text-badge-sm"));
+    expect(screen.getByText("New")).toHaveProp("className", expect.stringContaining("text-overline"));
   });
 
   it("draws a glyph before the label", async () => {

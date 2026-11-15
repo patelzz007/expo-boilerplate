@@ -29,6 +29,7 @@ const SUB_SCREEN_HEADINGS: readonly (readonly [AppRoute, ScreenHeading])[] = [
   [ROUTES.security, { title: SCREEN_TITLES.security, subtitle: "Your password and sign-in" }],
   [ROUTES.devices, { title: SCREEN_TITLES.devices, subtitle: "Where your account is signed in" }],
   [ROUTES.appearance, { title: SCREEN_TITLES.appearance, subtitle: "Choose how the app looks" }],
+  [ROUTES.appLock, { title: SCREEN_TITLES.appLock, subtitle: "Lock the app when you leave it" }],
   [ROUTES.pdfViewer, { title: PDF_VIEWER_TITLE, subtitle: "Open and read PDF documents" }],
   [ROUTES.qrScanner, { title: QR_SCANNER_TITLE, subtitle: "Scan a code with your camera" }],
   [ROUTES.notifications, { title: NOTIFICATIONS_TITLE, subtitle: "Everything we've told you" }],

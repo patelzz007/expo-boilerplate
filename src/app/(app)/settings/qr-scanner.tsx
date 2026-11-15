@@ -84,7 +84,7 @@ export default function QrScannerScreen(): React.JSX.Element {
           <Button
             label={QR_SCANNER_COPY.scanWithCamera}
             icon={CameraIcon}
-            variant="secondary"
+            variant="outline"
             onPress={openCameraScanner}
             testID="qr-scanner-open-camera"
           />
@@ -104,7 +104,7 @@ export default function QrScannerScreen(): React.JSX.Element {
           </View>
           <View className="flex-row gap-3">
             <View className="flex-1">
-              <Button label={QR_SCANNER_COPY.copy} icon={CopyIcon} variant="secondary" onPress={copy} />
+              <Button label={QR_SCANNER_COPY.copy} icon={CopyIcon} variant="outline" onPress={copy} />
             </View>
             {scanned.kind === "link" ? (
               <View className="flex-1">

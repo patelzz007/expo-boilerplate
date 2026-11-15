@@ -32,13 +32,13 @@ describe("Icon", () => {
       ICON_SIZES.lg,
       ICON_SIZES.xl,
       ICON_SIZES["2xl"],
-    ]).toStrictEqual([12, 16, 20, 24, 32, 40]);
+    ]).toStrictEqual([12, 18, 20, 24, 32, 40]);
     expect(ICON_STROKE_WIDTHS.bold).toBeGreaterThan(ICON_STROKE_WIDTHS.regular);
   });
 
   it("sizes its box to the same step as the glyph", () => {
     expect(iconVariants({ size: "xs" })).toContain("size-3");
-    expect(iconVariants({ size: "sm" })).toContain("size-4");
+    expect(iconVariants({ size: "sm" })).toContain("size-4.5");
     expect(iconVariants({ size: "md" })).toContain("size-5");
     expect(iconVariants({ size: "lg" })).toContain("size-6");
     expect(iconVariants({ size: "xl" })).toContain("size-8");
@@ -63,6 +63,6 @@ describe("Icon", () => {
     const className = String(box?.props.className);
     expect(className).toContain("mt-0.5");
     expect(className).toContain("size-5");
-    expect(className).not.toContain("size-4");
+    expect(className).not.toContain("size-4.5");
   });
 });

@@ -2,8 +2,9 @@
 // reaches them is a tree: each kind of message is a checkbox (all of its channels, some, or none) with
 // its channels hung under it on a guide line, one checkbox each. A channel kept on shows a lock and
 // says why, one not available yet says what to do, and a channel a kind is never sent on is not shown.
-// Then quiet hours and the digest, and offers per store. Every change is saved at once on this phone
-// (use-notification-settings.ts).
+// Then quiet hours and the digest, and offers per store. Every change shows the moment it is tapped and
+// is saved on this phone behind it (use-notification-settings.ts): a failed save puts back what is stored
+// and says so.
 
 import {
   NotificationDigestFrequencySchema,
@@ -35,7 +36,6 @@ import { SegmentedControl, type SegmentedOption } from "@/ui/components/segmente
 import { Separator } from "@/ui/components/separator";
 import { Switch } from "@/ui/components/switch";
 import { TreeBranch } from "@/ui/components/tree-branch";
-import type { NotificationSettingsChoices } from "../../lib/secure-store";
 import { categoryKindOf } from "./feed-model";
 import {
   CATEGORY_DESCRIPTIONS,
@@ -53,7 +53,8 @@ import {
   withSwitch,
 } from "./sample-preferences";
 import { CHANNEL_ICONS, channelNoteOf } from "./settings-model";
-import { useNotificationSettings } from "./use-notification-settings";
+import { useInstantChoice } from "./use-instant-choice";
+import { type NotificationChoicesUpdate, useNotificationSettings } from "./use-notification-settings";
 
 const MINUTES_PER_HOUR = 60;
 const TIME_PART_WIDTH = 2;
@@ -69,25 +70,30 @@ const DIGEST_OPTIONS: readonly SegmentedOption<NotificationDigestFrequency>[] =
     label: DIGEST_LABELS[value],
   }));
 
-type ChangeSettings = (update: (choices: NotificationSettingsChoices) => NotificationSettingsChoices) => void;
+type ChangeSettings = (update: NotificationChoicesUpdate) => void;
 
 export function NotificationSettingsBody(): React.JSX.Element {
-  const { preferences, saving, change } = useNotificationSettings();
+  const { preferences, change, commit, committing } = useNotificationSettings();
   if (preferences === null) {
     return <LoadingState label={NOTIFICATION_SETTINGS_COPY.description} />;
   }
   return (
     <View className="gap-4">
-      <KindsCard preferences={preferences} change={change} saving={saving} />
-      <ScheduleCard schedule={preferences.schedule} change={change} saving={saving} />
-      <OffersCard preferences={preferences} change={change} saving={saving} />
+      <KindsCard preferences={preferences} change={change} />
+      <ScheduleCard schedule={preferences.schedule} change={change} />
+      <OffersCard preferences={preferences} change={change} commit={commit} committing={committing} />
     </View>
   );
 }
 
 interface SettingsCardProps {
   readonly change: ChangeSettings;
-  readonly saving: boolean;
+}
+
+/** Leaving a store: asked first, answered when done. */
+interface LeaveProps {
+  readonly commit: (update: NotificationChoicesUpdate) => Promise<void>;
+  readonly committing: boolean;
 }
 
 /** Turns `channels` of one kind on or off, in one save. */
@@ -100,7 +106,6 @@ type ChangeChannels = (
 function KindsCard({
   preferences,
   change,
-  saving,
 }: SettingsCardProps & { readonly preferences: NotificationPreferencesResponse }): React.JSX.Element {
   const changeChannels = React.useCallback<ChangeChannels>(
     (category, channels, enabled): void => {
@@ -121,7 +126,7 @@ function KindsCard({
         {preferences.categories.map((row): React.JSX.Element => (
           <React.Fragment key={row.category}>
             <Separator />
-            <KindNode row={row} onChange={changeChannels} saving={saving} />
+            <KindNode row={row} onChange={changeChannels} />
           </React.Fragment>
         ))}
       </View>
@@ -132,14 +137,13 @@ function KindsCard({
 interface KindNodeProps {
   readonly row: NotificationPreferenceRow;
   readonly onChange: ChangeChannels;
-  readonly saving: boolean;
 }
 
 /**
  * One kind of message as a node of the tree: its own checkbox (all of its channels, some, or none; kept
  * on when none can change) and its symbol, then its channels hung under it, one checkbox each.
  */
-function KindNode({ row, onChange, saving }: KindNodeProps): React.JSX.Element {
+function KindNode({ row, onChange }: KindNodeProps): React.JSX.Element {
   const kind = categoryKindOf(row.category);
   const checkState = kindCheckStateOf(row);
   const switchable = isKindSwitchable(row);
@@ -147,24 +151,27 @@ function KindNode({ row, onChange, saving }: KindNodeProps): React.JSX.Element {
   const kindLocked = !switchable && checkState === "all";
   const kindDisabled = !switchable && checkState !== "all";
   const title = CATEGORY_LABELS[row.category];
-  const handleKind = React.useCallback(
+  const saveKind = React.useCallback(
     (enabled: boolean): void => {
       onChange(row.category, kindChannelChangesOf(row, enabled), enabled);
     },
     [onChange, row]
   );
+  // The kind's box answers the tap at once (all on, or all off), before the save is queued.
+  const kindChoice = useInstantChoice(row, checkState === "all", saveKind);
+  // A pending choice is all or nothing: no dash until the setting has caught up.
+  const kindIndeterminate = kindChoice.shown === (checkState === "all") && checkState === "some";
   return (
     <View className="px-4 py-2" testID={`notification-kind-${row.category}`}>
       <View className="flex-row items-center gap-3">
         <Checkbox
           label={title}
           description={CATEGORY_DESCRIPTIONS[row.category]}
-          checked={checkState === "all"}
-          indeterminate={checkState === "some"}
-          onChange={handleKind}
+          checked={kindChoice.shown}
+          indeterminate={kindIndeterminate}
+          onChange={kindChoice.choose}
           locked={kindLocked}
           disabled={kindDisabled}
-          loading={saving}
           className="flex-1"
           testID={`notification-kind-${row.category}-checkbox`}
         />
@@ -172,7 +179,7 @@ function KindNode({ row, onChange, saving }: KindNodeProps): React.JSX.Element {
       </View>
       <TreeBranch accessibilityLabel={title} className="ml-3">
         {shownPreferenceCellsOf(row).map((cell): React.JSX.Element => (
-          <ChannelNode key={cell.channel} category={row.category} cell={cell} onChange={onChange} saving={saving} />
+          <ChannelNode key={cell.channel} category={row.category} cell={cell} onChange={onChange} />
         ))}
       </TreeBranch>
     </View>
@@ -183,30 +190,30 @@ interface ChannelNodeProps {
   readonly category: NotificationCategory;
   readonly cell: NotificationPreferenceCell;
   readonly onChange: ChangeChannels;
-  readonly saving: boolean;
 }
 
-/** One channel of a kind, a leaf of the tree: its checkbox and symbol on one row, then why it is kept on or what to do to have it. */
-function ChannelNode({ category, cell, onChange, saving }: ChannelNodeProps): React.JSX.Element {
-  const handleChange = React.useCallback(
+/** One channel of a kind, a leaf of the tree: its checkbox and symbol on one row, then its subtitle, always (what it is, why it is kept on, or what to do to have it). */
+function ChannelNode({ category, cell, onChange }: ChannelNodeProps): React.JSX.Element {
+  const save = React.useCallback(
     (checked: boolean): void => {
       onChange(category, [cell.channel], checked);
     },
     [category, cell.channel, onChange]
   );
   const state = preferenceCellStateOf(cell);
+  // Answers the tap at once, before the save is queued (use-instant-choice).
+  const choice = useInstantChoice(cell, state === "on" || state === "locked", save);
   const note = channelNoteOf(category, cell);
   return (
     <View>
       <View className="flex-row items-center gap-2">
         <Checkbox
           label={CHANNEL_LABELS[cell.channel]}
-          {...(note === null ? {} : { accessibilityHint: note })}
-          checked={state === "on" || state === "locked"}
-          onChange={handleChange}
+          accessibilityHint={note}
+          checked={choice.shown}
+          onChange={choice.choose}
           locked={state === "locked"}
           disabled={state === "unavailable"}
-          loading={saving}
           size="sm"
           className="flex-1"
           testID={`notification-channel-${category}-${cell.channel}`}
@@ -218,9 +225,7 @@ function ChannelNode({ category, cell, onChange, saving }: ChannelNodeProps): Re
         />
       </View>
       {/* Under the label (box 20 + gap 10 = 30pt), so the row the guide points at stays one line. */}
-      {note === null ? null : (
-        <Text className="-mt-1.5 pb-2 pl-7.5 font-sans text-sm text-muted-foreground">{note}</Text>
-      )}
+      <Text className="-mt-1.5 pb-2 pl-7.5 font-sans text-body text-muted-foreground">{note}</Text>
     </View>
   );
 }
@@ -228,7 +233,6 @@ function ChannelNode({ category, cell, onChange, saving }: ChannelNodeProps): Re
 function ScheduleCard({
   schedule,
   change,
-  saving,
 }: SettingsCardProps & { readonly schedule: NotificationSchedule }): React.JSX.Element {
   const handleQuiet = React.useCallback(
     (quietHoursEnabled: boolean): void => {
@@ -254,14 +258,12 @@ function ScheduleCard({
           )}
           checked={schedule.quietHoursEnabled}
           onChange={handleQuiet}
-          loading={saving}
         />
         <SegmentedControl<NotificationDigestFrequency>
           label={NOTIFICATION_SETTINGS_COPY.digest}
           options={DIGEST_OPTIONS}
           value={schedule.digestFrequency}
           onChange={handleDigest}
-          disabled={saving}
         />
       </View>
     </Card>
@@ -271,8 +273,9 @@ function ScheduleCard({
 function OffersCard({
   preferences,
   change,
-  saving,
-}: SettingsCardProps & { readonly preferences: NotificationPreferencesResponse }): React.JSX.Element {
+  commit,
+  committing,
+}: SettingsCardProps & LeaveProps & { readonly preferences: NotificationPreferencesResponse }): React.JSX.Element {
   const handlePlatform = React.useCallback(
     (granted: boolean): void => {
       change((choices) => withPlatformConsent(choices, granted));
@@ -286,15 +289,14 @@ function OffersCard({
           label={NOTIFICATION_SETTINGS_COPY.platformConsent}
           checked={preferences.platformMarketingConsent}
           onChange={handlePlatform}
-          loading={saving}
         />
         {preferences.tenants.length === 0 ? (
-          <Text className="font-sans text-sm text-muted-foreground">{NOTIFICATION_SETTINGS_COPY.noTenants}</Text>
+          <Text className="font-sans text-body text-muted-foreground">{NOTIFICATION_SETTINGS_COPY.noTenants}</Text>
         ) : (
           preferences.tenants.map((tenant): React.JSX.Element => (
             <React.Fragment key={tenant.tenantId}>
               <Separator />
-              <TenantOffers tenant={tenant} change={change} saving={saving} />
+              <TenantOffers tenant={tenant} change={change} commit={commit} committing={committing} />
             </React.Fragment>
           ))
         )}
@@ -307,8 +309,9 @@ function OffersCard({
 function TenantOffers({
   tenant,
   change,
-  saving,
-}: SettingsCardProps & { readonly tenant: NotificationTenantSetting }): React.JSX.Element {
+  commit,
+  committing,
+}: SettingsCardProps & LeaveProps & { readonly tenant: NotificationTenantSetting }): React.JSX.Element {
   const [confirming, setConfirming] = React.useState(false);
   const handleConsent = React.useCallback(
     (granted: boolean): void => {
@@ -323,14 +326,15 @@ function TenantOffers({
     setConfirming(false);
   }, []);
   const handleLeave = React.useCallback((): void => {
-    change((choices) => withStoreLeft(choices, tenant.tenantId));
-    setConfirming(false);
-  }, [change, tenant.tenantId]);
+    void commit((choices) => withStoreLeft(choices, tenant.tenantId)).finally((): void => {
+      setConfirming(false);
+    });
+  }, [commit, tenant.tenantId]);
   if (tenant.left) {
     return (
       <View className="gap-0.5">
-        <Text className="font-sans text-base text-muted-foreground">{tenant.tenantName}</Text>
-        <Text className="font-sans text-sm text-muted-foreground">{NOTIFICATION_SETTINGS_COPY.leftTenant}</Text>
+        <Text className="font-sans text-body-lg text-muted-foreground">{tenant.tenantName}</Text>
+        <Text className="font-sans text-body text-muted-foreground">{NOTIFICATION_SETTINGS_COPY.leftTenant}</Text>
       </View>
     );
   }
@@ -341,7 +345,6 @@ function TenantOffers({
         description={NOTIFICATION_SETTINGS_COPY.tenantConsent}
         checked={tenant.marketingConsent}
         onChange={handleConsent}
-        loading={saving}
       />
       <Button
         label={NOTIFICATION_SETTINGS_COPY.leave}
@@ -349,7 +352,7 @@ function TenantOffers({
         size="sm"
         className="self-start"
         onPress={handleAsk}
-        disabled={saving}
+        disabled={committing}
       />
       <AlertDialog
         visible={confirming}
@@ -359,7 +362,7 @@ function TenantOffers({
         cancelLabel={NOTIFICATION_SETTINGS_COPY.cancel}
         onConfirm={handleLeave}
         onCancel={handleCancel}
-        pending={saving}
+        pending={committing}
         destructive
         testID={`leave-store-${tenant.tenantId}`}
       />

@@ -83,7 +83,7 @@ describe("Attachment", () => {
     const className = String(screen.getByTestId("chip").props.className);
     expect(className).toContain("bg-muted");
     expect(className).toContain("min-h-11");
-    expect(screen.getByText(NAME)).toHaveProp("className", expect.stringContaining("text-xs"));
+    expect(screen.getByText(NAME)).toHaveProp("className", expect.stringContaining("text-caption"));
   });
 
   it("merges the caller's className last", async () => {

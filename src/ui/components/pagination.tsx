@@ -31,7 +31,7 @@ export const paginationVariants = cva("flex-row items-center justify-between gap
 
 export const paginationIndicatorVariants = cva("shrink text-center font-sans-medium text-muted-foreground", {
   variants: {
-    size: { md: "text-sm", sm: "text-xs" },
+    size: { md: "text-body", sm: "text-caption" },
   },
   defaultVariants: { size: "md" },
 });

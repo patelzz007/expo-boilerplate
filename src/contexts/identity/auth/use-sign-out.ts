@@ -20,7 +20,7 @@ export function useSignOut(): SignOutCommands {
   return React.useMemo((): SignOutCommands => {
     const leave = async (): Promise<void> => {
       await simulateRequest();
-      session.signOut();
+      session.signOut("signedOut");
     };
     return {
       signOut: leave,

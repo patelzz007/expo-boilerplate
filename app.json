@@ -43,13 +43,20 @@
           "barcodeScannerEnabled": true
         }
       ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow $(PRODUCT_NAME) to use Face ID to unlock the app."
+        }
+      ],
       "./config-plugins/google-code-scanner-module.ts",
       "./config-plugins/release-keep-rules.ts",
       "./config-plugins/autofill-highlight.ts"
     ],
     "experiments": {
       "typedRoutes": true,
-      "tsconfigPaths": true
+      "tsconfigPaths": true,
+      "reactCompiler": true
     },
     "orientation": "portrait",
     "icon": "./assets/app-icon.png",

@@ -38,7 +38,7 @@ export const countBadgeVariants = cva(
 
 export const countBadgeLabelVariants = cva("text-center font-sans-semibold text-status-foreground", {
   variants: {
-    size: { sm: "text-badge-sm", md: "text-xs" },
+    size: { sm: "text-overline", md: "text-caption" },
   },
   defaultVariants: { size: "md" },
 });

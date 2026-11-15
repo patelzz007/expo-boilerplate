@@ -40,6 +40,31 @@ export const MinuteOfDaySchema = z.number().int().min(0).max(LAST_MINUTE_OF_DAY)
 
 // ── In-app inbox ─────────────────────────────────────────────────────────────────────────────────
 
+/** A notification carries pictures and PDFs. */
+export const NotificationAttachmentMimeTypeSchema = z.enum([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+  "application/pdf",
+]);
+export type NotificationAttachmentMimeType = z.output<typeof NotificationAttachmentMimeTypeSchema>;
+
+/** The optional file sent with a notification, as a client opens it. */
+export const NotificationAttachmentResponseSchema = z.object({
+  /** The file's name, as a person sees it. */
+  name: z.string().min(1).max(255),
+  mimeType: NotificationAttachmentMimeTypeSchema,
+  sizeBytes: z.number().int().positive(),
+  /** A picture's size in pixels; null for a PDF. */
+  width: z.number().int().positive().nullable(),
+  height: z.number().int().positive().nullable(),
+  url: z.string(),
+  /** The copy to show in a list; null when there is none. */
+  previewUrl: z.string().nullable(),
+});
+export type NotificationAttachmentResponse = z.output<typeof NotificationAttachmentResponseSchema>;
+
 export const InAppNotificationResponseSchema = BaseResponseSchema.extend({
   id: z.uuid(),
   typeKey: z.string(),
@@ -53,6 +78,8 @@ export const InAppNotificationResponseSchema = BaseResponseSchema.extend({
   icon: z.string().nullable(),
   senderName: z.string().nullable(),
   senderLogoUrl: z.string().nullable(),
+  /** The optional file sent with it. */
+  attachment: NotificationAttachmentResponseSchema.nullable(),
   groupCount: z.number().int().positive(),
   broadcastId: z.uuid().nullable(),
   readAt: EpochMsSchema.nullable(),

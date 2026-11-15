@@ -48,7 +48,7 @@ export const tabsTriggerVariants = cva("flex-1 flex-row items-center justify-cen
 
 export const tabsTriggerLabelVariants = cva("", {
   variants: {
-    size: { md: "text-sm", sm: "text-xs" },
+    size: { md: "text-body", sm: "text-caption" },
     selected: { true: "font-sans-semibold text-foreground", false: "font-sans-medium text-muted-foreground" },
   },
   defaultVariants: { size: "md", selected: false },

@@ -92,7 +92,7 @@ describe("InputGroup", () => {
 
     expect(ref.current).not.toBeNull();
     const className = String(screen.getByText("kg").props.className);
-    expect(className).toContain("text-lg");
+    expect(className).toContain("text-h3");
     expect(className).toContain("text-foreground");
     expect(className).not.toContain("text-muted-foreground");
   });

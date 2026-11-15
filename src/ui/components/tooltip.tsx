@@ -43,7 +43,7 @@ export const tooltipBubbleVariants = cva("rounded-md bg-foreground shadow-md", {
 
 export const tooltipTextVariants = cva("text-center font-sans text-background", {
   variants: {
-    size: { sm: "text-xs", md: "text-sm" },
+    size: { sm: "text-caption", md: "text-body" },
   },
   defaultVariants: { size: "md" },
 });

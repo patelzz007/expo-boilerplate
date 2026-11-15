@@ -10,16 +10,26 @@ import { useRouter } from "expo-router";
 import * as React from "react";
 import { View } from "react-native";
 
-import { AuthPage } from "../../components/auth-page";
+import { AuthPage } from "../../../components/auth-page";
+import { Alert } from "@/ui/components/alert";
 import { Button } from "@/ui/components/button";
 import { TextField } from "@/ui/components/text-field";
-import { QuickSignIn, type QuickSignInChoice } from "../../components/quick-sign-in";
+import { QuickSignIn, type QuickSignInChoice } from "../../../components/quick-sign-in";
 import { TextLink } from "@/ui/components/text-link";
-import { type DemoAccount, useDemoAccounts } from "../../contexts/identity/auth/demo-accounts";
-import { fullNameFromEmail, simulateRequest } from "../../contexts/identity/auth/demo-sign-in";
-import { useSessionCommands } from "../../features/session/facade";
-import { visibleFieldError } from "../../lib/form";
-import { ROUTES } from "../../runtime/routes";
+import { type DemoAccount, useDemoAccounts } from "../../../contexts/identity/auth/demo-accounts";
+import { fullNameFromEmail, simulateRequest } from "../../../contexts/identity/auth/demo-sign-in";
+import { NO_CAPABILITIES, useSessionCommands, useSignedOutReason } from "../../../features/session/facade";
+import type { SignedOutReason } from "../../../features/session/state";
+import { visibleFieldError } from "../../../lib/form";
+import { ROUTES } from "../../../runtime/routes";
+
+/** Why the user is here, when it is not a first visit (§11.2). */
+const SIGNED_OUT_NOTICES: Readonly<Record<SignedOutReason, string | null>> = {
+  none: null,
+  signedOut: null,
+  appLockReset:
+    "The biometrics on this device changed, so the app lock was turned off. Sign in with your password to continue.",
+};
 
 const EMPTY_LOGIN: LoginInput = { email: "", password: "" };
 
@@ -28,6 +38,7 @@ export default function SignInScreen(): React.JSX.Element {
   const session = useSessionCommands();
   const [pending, setPending] = React.useState(false);
   const demoAccounts = useDemoAccounts();
+  const signedOutReason = useSignedOutReason();
 
   const form = useForm({
     defaultValues: EMPTY_LOGIN,
@@ -37,7 +48,11 @@ export default function SignInScreen(): React.JSX.Element {
       setPending(true);
       await simulateRequest();
       const account = demoAccounts.find((candidate: DemoAccount): boolean => candidate.email === input.email);
-      session.signIn({ fullName: account?.fullName ?? fullNameFromEmail(input.email), email: input.email });
+      session.signIn({
+        fullName: account?.fullName ?? fullNameFromEmail(input.email),
+        email: input.email,
+        capabilities: account?.capabilities ?? NO_CAPABILITIES,
+      });
     },
   });
 
@@ -69,11 +84,14 @@ export default function SignInScreen(): React.JSX.Element {
     router.push(ROUTES.signUp);
   }, [router]);
 
+  const notice = signedOutReason === null ? null : SIGNED_OUT_NOTICES[signedOutReason];
+
   return (
     <AuthPage
       title="Welcome back"
       description="Sign in to continue."
       footer={<TextLink leadIn="Don't have an account?" label="Create one" onPress={openSignUp} />}>
+      {notice === null ? null : <Alert tone="info" message={notice} testID="signed-out-notice" />}
       <form.Field name="email">
         {(field): React.JSX.Element => (
           <TextField
@@ -87,6 +105,7 @@ export default function SignInScreen(): React.JSX.Element {
             autoCorrect={false}
             autoComplete="email"
             textContentType="emailAddress"
+            testID="sign-in-email"
             returnKeyType="next"
           />
         )}
@@ -103,6 +122,7 @@ export default function SignInScreen(): React.JSX.Element {
             autoCapitalize="none"
             autoComplete="current-password"
             textContentType="password"
+            testID="sign-in-password"
             returnKeyType="go"
             onSubmitEditing={submit}
           />

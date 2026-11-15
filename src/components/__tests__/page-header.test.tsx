@@ -1,9 +1,22 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import * as React from "react";
+import type * as Reanimated from "react-native-reanimated";
 import { getAnimatedStyle, makeMutable } from "react-native-reanimated";
 import { z } from "zod";
 
 import { PAGE_HEADER_ROW_HEIGHT, PageHeader, type PageHeaderProps } from "../page-header";
+
+let mockReducedMotion = false;
+
+jest.mock("react-native-reanimated", () => ({
+  ...jest.requireActual<typeof Reanimated>("react-native-reanimated"),
+  __esModule: true,
+  useReducedMotion: (): boolean => mockReducedMotion,
+}));
+
+afterEach(() => {
+  mockReducedMotion = false;
+});
 
 /** The subtitle line's height: how far the header collapses. */
 const COLLAPSE_DISTANCE = 36;
@@ -26,8 +39,8 @@ function layout(height: number): {
   return { nativeEvent: { layout: { x: 0, y: 0, width: 390, height } } };
 }
 
-async function renderHeader(props: Partial<PageHeaderProps> = {}): Promise<void> {
-  await render(
+function headerElement(props: Partial<PageHeaderProps> = {}): React.JSX.Element {
+  return (
     <PageHeader
       title="Home"
       subtitle="Your account at a glance"
@@ -37,6 +50,7 @@ async function renderHeader(props: Partial<PageHeaderProps> = {}): Promise<void>
       onMenu={jest.fn<undefined, []>()}
       onBack={jest.fn<undefined, []>()}
       onNotifications={jest.fn<undefined, []>()}
+      onSearch={jest.fn<undefined, []>()}
       topInset={0}
       progress={makeMutable(0)}
       collapseDistance={makeMutable(0)}
@@ -44,6 +58,10 @@ async function renderHeader(props: Partial<PageHeaderProps> = {}): Promise<void>
       {...props}
     />
   );
+}
+
+async function renderHeader(props: Partial<PageHeaderProps> = {}): Promise<void> {
+  await render(headerElement(props));
 }
 
 describe("PageHeader", () => {
@@ -128,17 +146,77 @@ describe("PageHeader", () => {
     expect(opacity).toBeGreaterThan(MOSTLY_VISIBLE);
   });
 
-  it("turns the bar into the content's surface as it collapses, with no line between the two", async () => {
+  it("stays the page's own colour as it collapses, with no line along its edge (the content sits on the same colour)", async () => {
     await renderHeader({ progress: makeMutable(COLLAPSED), collapseDistance: makeMutable(COLLAPSE_DISTANCE) });
 
-    expect(getAnimatedStyle(screen.getByTestId("header-surface"))).toMatchObject({ opacity: 1 });
+    expect(screen.getByTestId("header-background")).toHaveProp("className", expect.stringContaining("bg-background"));
     expect(screen.queryByTestId("header-hairline")).toBeNull();
   });
 
-  it("blends part-way into the surface half-way through the collapse", async () => {
-    await renderHeader({ progress: makeMutable(HALF_COLLAPSED), collapseDistance: makeMutable(COLLAPSE_DISTANCE) });
+  it("shrinks a long title to fit its one line instead of cutting it off", async () => {
+    await renderHeader({ title: "Notification settings" });
 
-    expect(getAnimatedStyle(screen.getByTestId("header-surface"))).toMatchObject({ opacity: HALF_COLLAPSED });
+    expect(screen.getByTestId("header-title")).toHaveProp("numberOfLines", 1);
+    expect(screen.getByTestId("header-title")).toHaveProp("adjustsFontSizeToFit", true);
+    expect(screen.getByTestId("header-title")).toHaveProp("minimumFontScale", 0.5);
+  });
+
+  it("centres the title, set as the page's heading, with the subtitle centred under it", async () => {
+    await renderHeader();
+
+    const titleClasses = String(screen.getByRole("header", { name: "Home" }).props.className).split(" ");
+    expect(titleClasses).toEqual(expect.arrayContaining(["font-sans-bold", "text-h2", "text-center"]));
+    expect(screen.getByText("Your account at a glance")).toHaveProp(
+      "className",
+      expect.stringContaining("text-center")
+    );
+  });
+
+  it("opens the command palette from the search button, left of the notifications button", async () => {
+    const onSearch = jest.fn<undefined, []>();
+    await renderHeader({ onSearch, testID: "header" });
+
+    await fireEvent.press(screen.getByRole("button", { name: "Search" }));
+    expect(onSearch).toHaveBeenCalledTimes(1);
+    const controls = screen.getByTestId("header-controls").children;
+    expect(controls.indexOf(screen.getByTestId("header-search"))).toBeLessThan(
+      controls.indexOf(screen.getByTestId("header-notifications"))
+    );
+  });
+
+  it("brings a new page's header in with an entrance when motion is on", async () => {
+    const view = await render(headerElement());
+
+    await view.rerender(
+      headerElement({
+        title: "Profile",
+        subtitle: "Your personal details",
+        titleKey: "/profile",
+        titleDrift: 16,
+        leading: "back",
+      })
+    );
+
+    expect(screen.container.queryAll((element) => element.props.entering !== undefined).length).toBeGreaterThan(0);
+  });
+
+  it("shows a new page's header at once under Reduce Motion, with no entrance that could leave it invisible", async () => {
+    mockReducedMotion = true;
+    const view = await render(headerElement());
+
+    await view.rerender(
+      headerElement({
+        title: "Profile",
+        subtitle: "Your personal details",
+        titleKey: "/profile",
+        titleDrift: 16,
+        leading: "back",
+      })
+    );
+
+    expect(screen.container.queryAll((element) => element.props.entering !== undefined)).toHaveLength(0);
+    expect(screen.getByRole("header", { name: "Profile" })).toBeOnTheScreen();
+    expect(screen.queryByText("Home", { includeHiddenElements: true })).toBeNull();
   });
 
   it("shows the whole header at the top of the page", async () => {
@@ -148,6 +226,5 @@ describe("PageHeader", () => {
       transform: [{ translateY: -0 }],
     });
     expect(getAnimatedStyle(screen.getByTestId("header-subtitle"))).toMatchObject({ opacity: 1 });
-    expect(getAnimatedStyle(screen.getByTestId("header-surface"))).toMatchObject({ opacity: 0 });
   });
 });

@@ -1,6 +1,14 @@
 // Display labels of the preference values (one place, so Settings and its sub-screens agree).
 
-import type { ThemePreference } from "../../lib/secure-store";
+import {
+  APP_LOCK_TIMEOUT_FIVE_MINUTES_MS,
+  APP_LOCK_TIMEOUT_IMMEDIATELY_MS,
+  APP_LOCK_TIMEOUT_ONE_MINUTE_MS,
+  DrawerStyleSchema,
+  type AppLockTimeoutMs,
+  type DrawerStyle,
+  type ThemePreference,
+} from "../../lib/secure-store";
 import type { RadioOption } from "@/ui/components/radio-group";
 
 export const THEME_OPTIONS: readonly RadioOption<ThemePreference>[] = [
@@ -8,6 +16,9 @@ export const THEME_OPTIONS: readonly RadioOption<ThemePreference>[] = [
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
   { value: "nord", label: "Nord", description: "A dark theme in Nord's arctic blues" },
+  { value: "current-dark", label: "Current Dark" },
+  { value: "harbour", label: "Harbour" },
+  { value: "mocha", label: "Mocha" },
 ];
 
 export const THEME_LABELS: Readonly<Record<ThemePreference, string>> = {
@@ -15,9 +26,43 @@ export const THEME_LABELS: Readonly<Record<ThemePreference, string>> = {
   light: "Light",
   dark: "Dark",
   nord: "Nord",
+  "current-dark": "Current Dark",
+  harbour: "Harbour",
+  mocha: "Mocha",
+};
+
+export const DRAWER_STYLE_LABELS: Readonly<Record<DrawerStyle, string>> = {
+  "centred-ink": "Centred dark",
+  "ink-cards": "Compact dark",
+  "wash-sheet": "Soft with sheet",
+  "centred-wash": "Centred soft",
+  "wash-cards": "Compact soft",
+};
+
+/** The side drawer's looks as radio options, the default first. */
+export const DRAWER_STYLE_OPTIONS: readonly RadioOption<DrawerStyle>[] = DrawerStyleSchema.options.map(
+  (value: DrawerStyle): RadioOption<DrawerStyle> => ({ value, label: DRAWER_STYLE_LABELS[value] })
+);
+
+export const APP_LOCK_TIMEOUT_OPTIONS: readonly RadioOption<AppLockTimeoutMs>[] = [
+  { value: APP_LOCK_TIMEOUT_IMMEDIATELY_MS, label: "Immediately" },
+  { value: APP_LOCK_TIMEOUT_ONE_MINUTE_MS, label: "After 1 minute" },
+  { value: APP_LOCK_TIMEOUT_FIVE_MINUTES_MS, label: "After 5 minutes" },
+];
+
+/** How long the app waits before locking, in words that finish "The app will lock …". */
+const APP_LOCK_TIMEOUT_PHRASES: Readonly<Record<AppLockTimeoutMs, string>> = {
+  [APP_LOCK_TIMEOUT_IMMEDIATELY_MS]: "immediately",
+  [APP_LOCK_TIMEOUT_ONE_MINUTE_MS]: "after 1 minute",
+  [APP_LOCK_TIMEOUT_FIVE_MINUTES_MS]: "after 5 minutes",
 };
 
 /** Confirmations of preference changes, shown as a toast. */
 export const PREFERENCE_MESSAGES = {
   themeChanged: (theme: ThemePreference): string => `Theme set to ${THEME_LABELS[theme]}.`,
+  drawerStyleChanged: (style: DrawerStyle): string => `Side menu set to ${DRAWER_STYLE_LABELS[style]}.`,
+  appLockTurnedOn: "App lock turned on.",
+  appLockTurnedOff: "App lock turned off.",
+  appLockTimeoutChanged: (timeoutMs: AppLockTimeoutMs): string =>
+    `The app will lock ${APP_LOCK_TIMEOUT_PHRASES[timeoutMs]}.`,
 };

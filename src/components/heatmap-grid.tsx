@@ -90,11 +90,11 @@ export function HeatmapGrid({
     <View className="gap-3" accessibilityLabel={title} testID={testID}>
       <View className="min-h-11 justify-center" importantForAccessibility="no-hide-descendants">
         {picked === null ? (
-          <Text className="font-sans text-sm text-muted-foreground">{hint}</Text>
+          <Text className="font-sans text-body text-muted-foreground">{hint}</Text>
         ) : (
           <>
-            <Text className="font-sans-medium text-xs text-muted-foreground">{`${picked.row.fullLabel} · ${picked.column.fullLabel}`}</Text>
-            <Text className="font-sans-semibold text-base text-foreground">{formatValue(picked.value)}</Text>
+            <Text className="font-sans-medium text-caption text-muted-foreground">{`${picked.row.fullLabel} · ${picked.column.fullLabel}`}</Text>
+            <Text className="font-sans-semibold text-body-lg text-foreground">{formatValue(picked.value)}</Text>
           </>
         )}
       </View>
@@ -104,7 +104,7 @@ export function HeatmapGrid({
           {columns.map((column: HeatmapLabel): React.JSX.Element => (
             <Text
               key={column.key}
-              className="flex-1 text-center font-sans text-xs text-muted-foreground"
+              className="flex-1 text-center font-sans text-caption text-muted-foreground"
               numberOfLines={1}>
               {column.label}
             </Text>
@@ -113,7 +113,7 @@ export function HeatmapGrid({
         {rows.map((row: HeatmapLabel): React.JSX.Element => (
           <View key={row.key} className="flex-row items-center gap-1">
             <Text
-              className="w-20 font-sans text-xs text-muted-foreground"
+              className="w-20 font-sans text-caption text-muted-foreground"
               importantForAccessibility="no"
               numberOfLines={1}>
               {row.label}
@@ -138,11 +138,11 @@ export function HeatmapGrid({
         ))}
       </View>
       <View className="flex-row items-center justify-end gap-1" importantForAccessibility="no-hide-descendants">
-        <Text className="mr-1 font-sans text-xs text-muted-foreground">{lowLabel}</Text>
+        <Text className="mr-1 font-sans text-caption text-muted-foreground">{lowLabel}</Text>
         {KEY_LEVELS.map((level: number): React.JSX.Element => (
           <View key={level} className={`size-3 rounded-sm ${rampClassOf(color, level)}`} />
         ))}
-        <Text className="ml-1 font-sans text-xs text-muted-foreground">{highLabel}</Text>
+        <Text className="ml-1 font-sans text-caption text-muted-foreground">{highLabel}</Text>
       </View>
     </View>
   );

@@ -188,6 +188,25 @@ export default defineConfig({
       rules: { "workspace/restricted-syntax": "error" },
     },
     {
+      // The env boundary: `process.env` is read ONLY by src/lib/env.ts (the app's configuration: Metro inlines
+      // EXPO_PUBLIC_* at build time, and only for literal `process.env.EXPO_PUBLIC_…` reads) and by
+      // build-env/app-config-env.ts (the build's, which app.config.ts reads on the build machine), both validated
+      // with zod. The Node scripts (scripts/**) are developer tooling, whose environment is their input.
+      files: ["**/*.ts", "**/*.tsx"],
+      excludeFiles: ["src/lib/env.ts", "build-env/app-config-env.ts", "scripts/**"],
+      rules: {
+        "eslint/no-restricted-properties": [
+          "error",
+          {
+            object: "process",
+            property: "env",
+            message:
+              "Read configuration through the validated env modules (src/lib/env.ts in the app, build-env/app-config-env.ts for app.config.ts), never process.env directly.",
+          },
+        ],
+      },
+    },
+    {
       // The icon primitive is the one place the Lucide barrel (for its `LucideIcon` type) is imported.
       files: ["src/ui/components/icon.tsx"],
       rules: {
@@ -211,8 +230,9 @@ export default defineConfig({
       rules: { "workspace/no-color-literals": "off" },
     },
     {
-      // The token generator's file writer and its checks run on Node (`pnpm run tokens:generate`), not Hermes.
-      files: ["scripts/**", "src/tokens/generator/__tests__/**"],
+      // The token generator's file writer and its checks run on Node (`pnpm run tokens:generate`), not Hermes,
+      // as does the type-scale check, which reads the app's source files (Jest on Node, never in the bundle).
+      files: ["scripts/**", "src/tokens/generator/__tests__/**", "src/ui/lib/__tests__/type-scale.test.ts"],
       env: { node: true },
       rules: { "eslint/no-restricted-imports": "off" },
     },

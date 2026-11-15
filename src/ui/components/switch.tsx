@@ -36,7 +36,7 @@ export const switchVariants = cva("min-h-11 flex-row items-center gap-3 active:o
     variant: {
       default: "",
       /** A bordered tile that stands on its own. */
-      card: "rounded-xl border border-border bg-card px-3.5 py-2",
+      card: "rounded-card border border-border bg-card px-4 py-2",
     },
     size: { md: "", sm: "gap-2.5" },
     state: {
@@ -98,7 +98,7 @@ export const switchThumbSlotVariants = cva("items-center justify-center", {
 
 export const switchLabelVariants = cva("font-sans", {
   variants: {
-    size: { md: "text-base", sm: "text-sm" },
+    size: { md: "text-body-lg", sm: "text-body" },
     state: {
       default: "text-foreground",
       loading: "text-foreground",
@@ -257,7 +257,7 @@ export const Switch = React.memo(
           <View className="flex-1 gap-0.5">
             <Text className={switchLabelVariants({ size, state })}>{label}</Text>
             {description === undefined ? null : (
-              <Text className="font-sans text-sm text-muted-foreground">{description}</Text>
+              <Text className="font-sans text-body text-muted-foreground">{description}</Text>
             )}
           </View>
         )}

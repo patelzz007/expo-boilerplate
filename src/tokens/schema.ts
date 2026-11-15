@@ -121,6 +121,35 @@ export const NordStepSchema = z.enum([
   "14",
   "15",
 ]);
+/**
+ * The pure greys (zero chroma) of the mobile app's own visual system (ADR 079), named by lightness: 10 the
+ * lightest surface, 975 the deepest dark chrome.
+ */
+export const GrayStepSchema = z.enum(["10", "25", "50", "100", "200", "300", "400", "500", "600", "700", "900"]);
+/**
+ * The mobile Nord theme's editor slate (ADR 079): a cool blue-grey from the owner's reference — 950 the
+ * deepest chrome, 900 the page, 800 surfaces, 750 raised, 700 hairlines, 600 control edges, 300 secondary
+ * text, 100 body text, 50 headings — and its steel-blue accent (`accent`) with the soft tint under it.
+ */
+export const DuskStepSchema = z.enum([
+  "25",
+  "50",
+  "100",
+  "200",
+  "300",
+  "600",
+  "700",
+  "750",
+  "800",
+  "900",
+  "950",
+  "accent",
+  "accent-soft",
+  "accent-link",
+]);
+
+/** The mobile dark theme\'s graphite: neutral greys leaning faintly cool (ADR 079). */
+export const GraphiteStepSchema = z.enum(["25", "400", "700", "750", "800", "850", "950", "975"]);
 /** The Nord accents the `nord` theme fills with, boosted (`vivid`): numbered after the Nord colour each one comes from. */
 export const VividStepSchema = z.enum(["8", "9", "14"]);
 
@@ -134,6 +163,9 @@ export const PALETTE_STEP_SCHEMAS = {
   green: AccentStepSchema,
   nord: NordStepSchema,
   vivid: VividStepSchema,
+  gray: GrayStepSchema,
+  dusk: DuskStepSchema,
+  graphite: GraphiteStepSchema,
 };
 
 export const PaletteSchema = z.strictObject({
@@ -145,6 +177,9 @@ export const PaletteSchema = z.strictObject({
   green: z.record(PALETTE_STEP_SCHEMAS.green, PrimitiveColorSchema),
   nord: z.record(PALETTE_STEP_SCHEMAS.nord, PrimitiveColorSchema),
   vivid: z.record(PALETTE_STEP_SCHEMAS.vivid, PrimitiveColorSchema),
+  gray: z.record(PALETTE_STEP_SCHEMAS.gray, PrimitiveColorSchema),
+  dusk: z.record(PALETTE_STEP_SCHEMAS.dusk, PrimitiveColorSchema),
+  graphite: z.record(PALETTE_STEP_SCHEMAS.graphite, PrimitiveColorSchema),
 });
 export type Palette = z.infer<typeof PaletteSchema>;
 
@@ -159,6 +194,9 @@ export const PaletteStepNameSchema = z.union([
   AccentStepSchema,
   WarmStepSchema,
   NordStepSchema,
+  GrayStepSchema,
+  DuskStepSchema,
+  GraphiteStepSchema,
 ]);
 export type PaletteStepName = z.infer<typeof PaletteStepNameSchema>;
 
@@ -183,6 +221,17 @@ export type PaletteReference = z.infer<typeof PaletteReferenceSchema>;
 export const ThemeNameSchema = z.enum(["light", "dark", "nord"]);
 export type ThemeName = z.infer<typeof ThemeNameSchema>;
 
+/**
+ * The dark themes only the phone has (the palettes page, ADR 079). They exist in mobile.css alone: the web's
+ * theme menus read THEME_NAMES, so they never list them. Each builds on the shared dark theme.
+ */
+export const MobileOnlyThemeNameSchema = z.enum(["current-dark", "harbour", "mocha"]);
+export type MobileOnlyThemeName = z.infer<typeof MobileOnlyThemeNameSchema>;
+
+/** Every theme the phone offers: the shared ones, then its own. */
+export const MobileThemeNameSchema = z.enum([...ThemeNameSchema.options, ...MobileOnlyThemeNameSchema.options]);
+export type MobileThemeName = z.infer<typeof MobileThemeNameSchema>;
+
 /** Every colour role that changes with the theme. Both themes are typed from this ONE list. */
 export const ThemeRoleSchema = z.enum([
   "background",
@@ -194,6 +243,7 @@ export const ThemeRoleSchema = z.enum([
   "topbar",
   "shell-frame",
   "shell-panel",
+  "sheet",
   "primary",
   "primary-foreground",
   "secondary",
@@ -553,6 +603,93 @@ export const AppThemeOverridesSchema = z.partialRecord(
 );
 export type AppThemeOverrides = z.infer<typeof AppThemeOverridesSchema>;
 
+/**
+ * The Expo app's own visual system (ADR 079): unlike a web app, which re-maps only its brand roles, the
+ * mobile app is a separate design language and may re-map ANY themed role — surfaces, borders and text
+ * included — per theme. Applied to mobile.css only; the web apps never see these values.
+ */
+export const MobileThemeOverridesSchema = z.partialRecord(
+  MobileThemeNameSchema,
+  z.partialRecord(ThemeRoleSchema, ColorValueSchema)
+);
+export type MobileThemeOverrides = z.infer<typeof MobileThemeOverridesSchema>;
+
+/**
+ * Colours that belong to the mobile app and to no theme role, so a change to the shared roles can never
+ * move them (ADR 079): the floating tab bar's pill, edge, selected capsule, the capsule's icon and label and
+ * the unselected icons; checkbox and radio rings; and the mobile visual spec's own roles (2026-11-15) that
+ * the shared themes have no name for — a solid button while it is pressed (`primary-pressed`), a selected
+ * row's fill (`surface-selected`), the subtle primary fill (`primary-subtle`), default glyphs (`icon`),
+ * decorative glyphs too faint for text (`text-tertiary`) and a disabled control's fill (`disabled`).
+ */
+export const MobileComponentColorNameSchema = z.enum([
+  "tab-bar",
+  "tab-bar-border",
+  "tab-bar-active",
+  "tab-bar-active-foreground",
+  "tab-bar-icon",
+  "control-ring",
+  "primary-pressed",
+  "primary-subtle",
+  "surface-selected",
+  "icon",
+  "text-tertiary",
+  "disabled",
+]);
+export type MobileComponentColorName = z.infer<typeof MobileComponentColorNameSchema>;
+
+/** Every component colour, in every theme (no partial theme: each theme must say what its tab bar is). */
+export const MobileComponentColorsSchema = z.record(
+  MobileThemeNameSchema,
+  z.record(MobileComponentColorNameSchema, ColorValueSchema)
+);
+export type MobileComponentColors = z.infer<typeof MobileComponentColorsSchema>;
+
+// ─── Mobile type scale and radii ──────────────────────────────────────────
+
+/**
+ * The phone's type roles (the mobile visual spec, 2026-11-15): one utility each (`text-h1`, `text-body`, …),
+ * setting the size and the line height together. Sizes scale with the system text size (sp); the weight is
+ * the role's typeface, applied by the kit's text roles (React Native picks a font by family, not by weight).
+ */
+export const MobileTextRoleSchema = z.enum([
+  "display",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "body-lg",
+  "body",
+  "body-medium",
+  "label",
+  "caption",
+  "button",
+  "nav",
+  "overline",
+]);
+export type MobileTextRole = z.infer<typeof MobileTextRoleSchema>;
+
+/** The four weights the phone uses: Regular, Medium, Semibold, Bold — each its own Geist family. */
+export const MobileFontWeightSchema = z.union([z.literal(400), z.literal(500), z.literal(600), z.literal(700)]);
+export type MobileFontWeight = z.infer<typeof MobileFontWeightSchema>;
+
+export const MobileTextStyleSchema = z.strictObject({
+  size: LengthSchema,
+  lineHeight: LengthSchema,
+  weight: MobileFontWeightSchema,
+});
+export type MobileTextStyle = z.infer<typeof MobileTextStyleSchema>;
+
+export const MobileTypeScaleSchema = z.record(MobileTextRoleSchema, MobileTextStyleSchema);
+export type MobileTypeScale = z.infer<typeof MobileTypeScaleSchema>;
+
+/** The phone's named corner radii: a button's, a card's and a large card's (`rounded-button`, `rounded-card`, `rounded-card-lg`). */
+export const MobileRadiusNameSchema = z.enum(["button", "card", "card-lg"]);
+export type MobileRadiusName = z.infer<typeof MobileRadiusNameSchema>;
+
+export const MobileRadiiSchema = z.record(MobileRadiusNameSchema, LengthSchema);
+export type MobileRadii = z.infer<typeof MobileRadiiSchema>;
+
 export const TokenSourceSchema = z.strictObject({
   palette: PaletteSchema,
   themes: ThemesSchema,
@@ -562,8 +699,14 @@ export const TokenSourceSchema = z.strictObject({
   layout: LayoutSchema,
   motion: MotionSchema,
   tailwindTheme: TailwindThemeSchema,
-  /** The Expo app's brand re-maps, applied to mobile.css only (the web apps keep theirs in `app/<name>-theme.css`). */
-  mobileThemeOverrides: AppThemeOverridesSchema,
+  /** The Expo app's own re-maps of any themed role, applied to mobile.css only (the web apps keep theirs in `app/<name>-theme.css`). */
+  mobileThemeOverrides: MobileThemeOverridesSchema,
+  /** The Expo app's component colours (the floating tab bar), mobile.css only. */
+  mobileComponentColors: MobileComponentColorsSchema,
+  /** The Expo app's type roles (`text-h1` …), mobile.css only. */
+  mobileTypeScale: MobileTypeScaleSchema,
+  /** The Expo app's named radii (`rounded-card` …), mobile.css only. */
+  mobileRadii: MobileRadiiSchema,
 });
 export type TokenSource = z.infer<typeof TokenSourceSchema>;
 

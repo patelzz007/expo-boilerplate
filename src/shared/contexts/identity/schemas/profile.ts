@@ -44,3 +44,19 @@ export type OwnProfileEditableFields = z.output<typeof OwnProfileEditableFieldsS
 /** The editable field names, from the schema itself. */
 export const OWN_PROFILE_EDITABLE_FIELDS: readonly (keyof OwnProfileEditableFields)[] =
   OwnProfileEditableFieldsSchema.keyof().options;
+
+/**
+ * A language the apps are shipped in (ADR 076): English, Malay, Simplified Chinese, Tamil. The same tags as the
+ * UI kit's packs (a client test keeps the two lists equal). Saved on the account (`User.locale`), it is the
+ * language the apps open in after sign-in on a device that hasn't chosen one, and the one notifications are
+ * written in (each falls back to English until it has that language's template).
+ */
+export const AppLanguageSchema = z
+  .enum(["en", "ms", "zh-Hans", "ta"])
+  .meta({ description: "A shipped language: en, ms, zh-Hans or ta", example: "ms" });
+export type AppLanguage = z.output<typeof AppLanguageSchema>;
+
+/** The language a stored locale means; one the apps don't ship (an older value) is English. */
+export function appLanguageOf(locale: string): AppLanguage {
+  return AppLanguageSchema.safeParse(locale).data ?? "en";
+}

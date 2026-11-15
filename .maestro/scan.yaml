@@ -1,0 +1,14 @@
+# The QR scanner opens from Settings (the Super Admin demo login may use it), with its two scanners.
+appId: ${APP_ID}
+name: QR scanner
+tags: [smoke]
+---
+- runFlow: subflows/signed-in.yaml
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "QR scanner"
+- tapOn: "QR scanner"
+- assertVisible:
+    id: "app-header-title"
+    text: "QR scanner"
+- back

@@ -89,7 +89,7 @@ describe("Field", () => {
     const ref = React.createRef<TextInstance>();
     await render(
       <>
-        <FieldLabel ref={ref} className="text-base">
+        <FieldLabel ref={ref} className="text-body-lg">
           {CUSTOM_LABEL}
         </FieldLabel>
         <FieldHint>{CUSTOM_HINT}</FieldHint>
@@ -98,7 +98,7 @@ describe("Field", () => {
     );
 
     expect(ref.current).not.toBeNull();
-    expect(screen.getByText("Custom label")).toHaveProp("className", expect.stringContaining("text-base"));
+    expect(screen.getByText("Custom label")).toHaveProp("className", expect.stringContaining("text-body-lg"));
     expect(screen.getByText("Custom hint")).toBeOnTheScreen();
     expect(screen.getByRole("alert")).toHaveTextContent("Custom error");
   });

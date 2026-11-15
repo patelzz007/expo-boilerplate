@@ -1,12 +1,15 @@
 // The floating tab bar: a compact pill that hovers above the bottom safe area
-// and hugs its tabs. The selected tab grows into a solid capsule (`primary`)
+// and hugs its tabs. 64 pt tall (the mobile visual spec, owner, 2026-11-15:
+// "64 dp + safe area"), its labels the spec's navigation role (`text-nav`,
+// 12 pt Geist Medium). The selected tab grows into a solid capsule (`primary`)
 // holding its icon and label; the others show only their icon. Every change
 // springs on the UI thread (Reanimated) without overshoot, and follows the OS
 // "Reduce Motion" setting (ADR 036).
 //
 // Presentational and controlled: the caller (src/features/navigation/app-tab-bar.tsx)
 // says which tabs exist, which one is selected and what a press does. Colours
-// are token utilities only, so the bar follows the light and dark themes.
+// are the bar's OWN token utilities (`bg-tab-bar`, `bg-tab-bar-active`, …, ADR 079), so it
+// follows every theme but never moves when the app's shared surfaces are redesigned.
 
 import * as React from "react";
 import { Pressable, Text, View, type LayoutChangeEvent } from "react-native";
@@ -41,8 +44,8 @@ const LABEL_MAX_FONT_SCALE = 1.3;
 /** Space between the bar and the bottom safe area, in points. */
 const BAR_BOTTOM_GAP = 12;
 
-/** Shared by the visible label and its measuring copy, so both lay out alike. */
-const LABEL_CLASSES = "font-sans-semibold text-sm text-primary-foreground";
+/** Shared by the visible label and its measuring copy, so both lay out alike: the spec's navigation role. */
+const LABEL_CLASSES = "font-sans-medium text-nav text-tab-bar-active-foreground";
 
 export interface FloatingTabBarItem {
   /** Stable identity of the tab (the route key). */
@@ -90,7 +93,7 @@ export function FloatingTabBar({ items, bottomInset, onHeightChange, testID }: F
       <View
         accessibilityRole="tablist"
         {...(testID === undefined ? {} : { testID: `${testID}-tablist` })}
-        className="w-full max-w-85 flex-row items-center justify-between rounded-full border border-border bg-card p-1.5 shadow-lg">
+        className="h-16 w-full max-w-85 flex-row items-center justify-between rounded-full border border-tab-bar-border bg-tab-bar p-1.5 shadow-lg">
         {items.map((item: FloatingTabBarItem): React.JSX.Element => (
           <FloatingTab key={item.key} item={item} />
         ))}
@@ -136,13 +139,13 @@ function FloatingTab({ item }: FloatingTabProps): React.JSX.Element {
       onLongPress={onLongPress}
       testID={testID}
       className="h-12 min-w-12 flex-row items-center justify-center rounded-full px-3 active:opacity-70">
-      <StyledAnimatedView className="absolute inset-0 rounded-full bg-primary" style={capsuleStyle} />
+      <StyledAnimatedView className="absolute inset-0 rounded-full bg-tab-bar-active" style={capsuleStyle} />
       <View className="size-6 items-center justify-center">
         <StyledAnimatedView className="absolute" style={restingIconStyle}>
-          <Icon icon={icon} colorClassName="accent-muted-foreground" />
+          <Icon icon={icon} colorClassName="accent-tab-bar-icon" />
         </StyledAnimatedView>
         <StyledAnimatedView style={selectedIconStyle}>
-          <Icon icon={icon} weight="bold" colorClassName="accent-primary-foreground" />
+          <Icon icon={icon} weight="bold" colorClassName="accent-tab-bar-active-foreground" />
         </StyledAnimatedView>
       </View>
       <StyledAnimatedView className="overflow-hidden" style={labelSlotStyle}>

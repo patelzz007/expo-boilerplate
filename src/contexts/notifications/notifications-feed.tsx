@@ -24,6 +24,7 @@ import { Skeleton, SkeletonGroup, SkeletonText } from "@/ui/components/skeleton"
 import { BodyText, MutedText, Subheading } from "@/ui/components/text";
 import { ToggleGroup, type ToggleGroupOption } from "@/ui/components/toggle-group";
 import * as Clipboard from "expo-clipboard";
+import { useRouter } from "expo-router";
 import BellIcon from "lucide-react-native/icons/bell";
 import CheckIcon from "lucide-react-native/icons/check";
 import CheckCheckIcon from "lucide-react-native/icons/check-check";
@@ -35,6 +36,8 @@ import SettingsIcon from "lucide-react-native/icons/settings";
 import * as React from "react";
 import { Linking, View } from "react-native";
 
+import { ImageViewer } from "../../components/image-viewer";
+import { pdfViewerHref } from "../../features/pdf-viewer/pdf-source";
 import { useToast } from "../../features/toast/facade";
 import { formatDateTime } from "../../lib/time-format";
 import { useNow } from "../../lib/use-now";
@@ -48,6 +51,7 @@ import {
   type InboxFilter,
 } from "./feed-model";
 import { NOTIFICATIONS_COPY } from "./labels";
+import { isPhotoAttachment, NotificationAttachmentView } from "./notification-attachment";
 
 /** The times ("25m") are read against a clock that ticks once a minute. */
 const CLOCK_TICK_MS = 60_000;
@@ -186,7 +190,7 @@ export function NotificationsFeed({
         </View>
       ))}
       {state.kind === "ready" && state.hasMore ? (
-        <Button label={NOTIFICATIONS_COPY.seeEarlier} variant="secondary" onPress={onLoadMore} loading={loadingMore} />
+        <Button label={NOTIFICATIONS_COPY.seeEarlier} variant="outline" onPress={onLoadMore} loading={loadingMore} />
       ) : null}
       <OpenedNotice notification={opened} onClose={closeOpened} />
     </View>
@@ -274,6 +278,15 @@ function FeedRow({
       unreadLabel={NOTIFICATIONS_COPY.unread}
       accessibilityHint={NOTIFICATIONS_COPY.openHint}
       testID={`notification-${notification.id}`}
+      media={
+        notification.attachment === null ? undefined : (
+          <NotificationAttachmentView
+            attachment={notification.attachment}
+            onPress={handleOpen}
+            testID={`notification-${notification.id}-attachment`}
+          />
+        )
+      }
       trailing={
         <DropdownMenu<NoticeAction>
           label={NOTIFICATIONS_COPY.more(notification.title)}
@@ -299,6 +312,23 @@ interface OpenedNoticeProps {
 /** The full message of the notice tapped: who sent it and when, its rich body or text, and its link. */
 function OpenedNotice({ notification, onClose }: OpenedNoticeProps): React.JSX.Element {
   const toast = useToast();
+  const router = useRouter();
+  const [viewing, setViewing] = React.useState<string | null>(null);
+  const attachment = notification?.attachment ?? null;
+  const openAttachment = React.useCallback((): void => {
+    if (attachment === null) {
+      return;
+    }
+    if (isPhotoAttachment(attachment)) {
+      setViewing(attachment.url);
+      return;
+    }
+    onClose();
+    router.push(pdfViewerHref(attachment.url, attachment.name));
+  }, [attachment, onClose, router]);
+  const closeViewer = React.useCallback((): void => {
+    setViewing(null);
+  }, []);
   const link = notification === null ? null : externalLinkOf(notification);
   const openLink = React.useCallback((href: string): void => {
     void Linking.openURL(href);
@@ -335,14 +365,26 @@ function OpenedNotice({ notification, onClose }: OpenedNoticeProps): React.JSX.E
           ) : (
             <RichTextView document={notification.richBody} onOpenLink={openLink} onCopyCode={copyCode} />
           )}
+          {attachment === null ? null : (
+            <NotificationAttachmentView
+              attachment={attachment}
+              onPress={openAttachment}
+              testID="notification-message-attachment"
+            />
+          )}
           {link === null ? null : (
             <Button
               label={NOTIFICATIONS_COPY.openLink}
               icon={ExternalLinkIcon}
-              variant="secondary"
+              variant="outline"
               onPress={followLink}
             />
           )}
+          <ImageViewer
+            source={viewing === null ? null : { uri: viewing }}
+            description={NOTIFICATIONS_COPY.attachmentDescription(attachment?.name ?? notification.title)}
+            onClose={closeViewer}
+          />
         </View>
       )}
     </BottomSheet>
@@ -354,11 +396,11 @@ function FeedSkeleton(): React.JSX.Element {
   return (
     <SkeletonGroup accessibilityLabel={NOTIFICATIONS_COPY.description} className="gap-1">
       {Array.from({ length: SKELETON_ROWS }, (_unused: undefined, row: number): React.JSX.Element => (
-        <View key={row} className="flex-row items-center gap-3 px-3 py-2.5">
-          <Skeleton className="size-14 rounded-full" />
+        <View key={row} className="flex-row items-center gap-3 px-3 py-2">
+          <Skeleton className="size-11 rounded-full" />
           <View className="flex-1 gap-1">
-            <SkeletonText size="base" widthClassName="w-11/12" />
-            <SkeletonText size="base" widthClassName="w-2/3" />
+            <SkeletonText size="sm" widthClassName="w-11/12" />
+            <SkeletonText size="sm" widthClassName="w-2/3" />
             <SkeletonText size="sm" widthClassName="w-12" />
           </View>
         </View>

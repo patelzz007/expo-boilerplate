@@ -1,8 +1,9 @@
 // A vertical timeline, as GitHub draws a conversation: a line down the left
 // with each entry's node on it (an avatar, or a small icon disc), and the
 // entry beside it. Presentational and data-agnostic: the caller passes the
-// node and the content. Rows sit flush so the line runs unbroken from one
-// entry to the next; the last entry's line stops at its node.
+// node and the content. As in ReUI's timeline, a connector runs from below
+// each node to the next entry: nothing above the first node, nothing after
+// the last.
 
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
@@ -19,13 +20,23 @@ export const timelineRailItemVariants = cva("flex-row gap-3", {
   defaultVariants: { variant: "default", size: "md" },
 });
 
-/** The line down the node column; the last entry's stops at its node. */
-const timelineRailLineVariants = cva("absolute top-0 w-0.5 bg-border", {
+/**
+ * The node column. `align`: `start` puts the node level with the top of the entry; `row` lowers it 8 pt
+ * onto the first line of a padded list row (12 pt of padding and a 24 pt line: the line's middle is 24 pt
+ * down, a 32 pt node's middle 16 pt), so the glyph and the row's title sit on one line.
+ */
+const timelineRailNodeColumnVariants = cva("w-8 items-center", {
   variants: {
-    isLast: { true: "h-4", false: "bottom-0" },
+    align: { start: "", row: "pt-2" },
   },
-  defaultVariants: { isLast: false },
+  defaultVariants: { align: "start" },
 });
+
+/**
+ * The connector, as ReUI's timeline draws it (ADR 079): it runs from just below this entry's node down to
+ * the next entry, so nothing shows above the first node and nothing runs on after the last.
+ */
+const timelineRailConnectorVariants = cva("mt-1 w-0.5 flex-1 rounded-full bg-border");
 
 const timelineRailContentVariants = cva("flex-1", {
   variants: {
@@ -37,6 +48,7 @@ const timelineRailContentVariants = cva("flex-1", {
 });
 
 type TimelineRailItemVariantProps = VariantProps<typeof timelineRailItemVariants>;
+export type TimelineRailAlign = NonNullable<VariantProps<typeof timelineRailNodeColumnVariants>["align"]>;
 export type TimelineRailItemVariant = NonNullable<TimelineRailItemVariantProps["variant"]>;
 export type TimelineRailSize = NonNullable<TimelineRailItemVariantProps["size"]>;
 
@@ -44,10 +56,12 @@ export interface TimelineRailItemProps {
   /** What sits on the line: `<TimelineRailIcon />` or an avatar. */
   readonly node: React.ReactNode;
   readonly children: React.ReactNode;
-  /** The final entry: the line ends at its node instead of running on. */
+  /** The final entry: no connector below its node. */
   readonly isLast?: boolean;
   /** A one-line entry (an event): its text centres on the node instead of starting at its top. */
   readonly compact?: boolean;
+  /** Where the node sits: level with the entry's top (`start`), or on a padded list row's first line (`row`). */
+  readonly align?: TimelineRailAlign;
   readonly variant?: TimelineRailItemVariant;
   /** The room below each entry: `sm` for dense lists. */
   readonly size?: TimelineRailSize;
@@ -58,15 +72,33 @@ export interface TimelineRailItemProps {
 
 export const TimelineRailItem = React.memo(
   React.forwardRef<ViewInstance, TimelineRailItemProps>(function TimelineRailItem(
-    { node, children, isLast = false, compact = false, variant = "default", size = "md", className, testID },
+    {
+      node,
+      children,
+      isLast = false,
+      compact = false,
+      align = "start",
+      variant = "default",
+      size = "md",
+      className,
+      testID,
+    },
     ref
   ): React.JSX.Element {
     return (
       <View ref={ref} className={cn(timelineRailItemVariants({ variant, size }), className)} testID={testID}>
-        {/* Width of the node column; the line runs down its middle. */}
-        <View className="w-8 items-center" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          <View className={timelineRailLineVariants({ isLast })} />
+        {/* Width of the node column: the node, then the connector down its middle to the next entry. */}
+        <View
+          className={timelineRailNodeColumnVariants({ align })}
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden>
           {node}
+          {isLast ? null : (
+            <View
+              className={timelineRailConnectorVariants()}
+              testID={testID === undefined ? undefined : `${testID}-connector`}
+            />
+          )}
         </View>
         <View
           testID={testID === undefined ? undefined : `${testID}-content`}
@@ -115,7 +147,7 @@ export interface TimelineRailIconProps {
   readonly testID?: string;
 }
 
-/** A small disc on the line holding an event's glyph; it covers the line behind it. Decorative: the entry beside it says what happened. */
+/** A small disc on the rail holding an event's glyph. Decorative: the entry beside it says what happened. */
 export const TimelineRailIcon = React.memo(
   React.forwardRef<ViewInstance, TimelineRailIconProps>(function TimelineRailIcon(
     { icon, tone = "neutral", size = "md", className, testID },

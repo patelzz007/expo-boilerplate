@@ -46,7 +46,7 @@ export const calendarDayVariants = cva("size-10 items-center justify-center roun
 });
 
 /** A day's number: on the filled circle, pickable, or ruled out. */
-export const calendarDayLabelVariants = cva("text-sm tabular-nums", {
+export const calendarDayLabelVariants = cva("text-body tabular-nums", {
   variants: {
     state: {
       selected: "font-sans-semibold text-primary-foreground",
@@ -128,7 +128,7 @@ const WeekdayHeader = React.memo(function WeekdayHeader({ format }: WeekdayHeade
   return (
     <View className="flex-row" importantForAccessibility="no-hide-descendants">
       {WEEK_DAYS.map((offset: number): React.JSX.Element => (
-        <Text key={offset} className="flex-1 text-center font-sans-medium text-xs text-muted-foreground">
+        <Text key={offset} className="flex-1 text-center font-sans-medium text-caption text-muted-foreground">
           {format.format(calendarDayMsOf(REFERENCE_MONDAY) + offset * DAY_MS)}
         </Text>
       ))}

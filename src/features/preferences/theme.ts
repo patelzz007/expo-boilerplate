@@ -1,5 +1,5 @@
 // Applies the appearance preference through Uniwind (ADR 032): `system`
-// follows the OS (and its changes), `light` / `dark` / `nord` force one theme.
+// follows the OS (and its changes); any other preference forces that theme.
 
 import { isDarkTheme } from "@/tokens";
 import { Appearance } from "react-native";

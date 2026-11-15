@@ -8,6 +8,8 @@ import { StatusBar } from "expo-status-bar";
 import * as React from "react";
 
 import { LaunchScreen } from "../components/launch-screen";
+import { PrivacyCover } from "../components/privacy-cover";
+import { useAppLockLifecycle } from "../features/app-lock/use-app-lock-lifecycle";
 import { loadPreferences } from "../features/preferences/persistence";
 import { PreferencesStoreProvider, useOnboardingCompleted } from "../features/preferences/facade";
 import { SessionStoreProvider, useSessionRoute } from "../features/session/facade";
@@ -46,6 +48,7 @@ function GuardedNavigator({ runtime, fontsReady }: AppShellProps): React.JSX.Ele
   const onboardingCompleted = useOnboardingCompleted();
   const [preferencesRestored, setPreferencesRestored] = React.useState(false);
   const route = resolveRootRoute({ preferencesRestored, sessionRoute, onboardingCompleted });
+  const { isCoverVisible } = useAppLockLifecycle({ resetAppLock: runtime.resetAppLock });
 
   React.useEffect((): void => {
     startAppRuntime(runtime, loadPreferences)
@@ -83,6 +86,7 @@ function GuardedNavigator({ runtime, fontsReady }: AppShellProps): React.JSX.Ele
       {route === "starting" ? (
         <LaunchScreen title={runtime.appName} tagline={LAUNCH_TAGLINE} testID="launch-screen" />
       ) : null}
+      <PrivacyCover visible={isCoverVisible} appName={runtime.appName} />
     </>
   );
 }

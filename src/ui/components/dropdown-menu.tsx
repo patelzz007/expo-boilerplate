@@ -42,7 +42,7 @@ export const dropdownMenuTriggerVariants = cva("flex-row items-center justify-ce
 
 export const dropdownMenuTriggerLabelVariants = cva("shrink font-sans-medium text-foreground", {
   variants: {
-    size: { md: "text-base", sm: "text-sm", icon: "text-sm" },
+    size: { md: "text-body-lg", sm: "text-body", icon: "text-body" },
   },
   defaultVariants: { size: "md" },
 });
@@ -58,7 +58,7 @@ export const dropdownMenuItemVariants = cva(
   }
 );
 
-export const dropdownMenuItemLabelVariants = cva("flex-1 font-sans text-base", {
+export const dropdownMenuItemLabelVariants = cva("flex-1 font-sans text-body-lg", {
   variants: {
     variant: { default: "text-foreground", destructive: "text-destructive-foreground" },
   },
@@ -193,7 +193,7 @@ export const DropdownMenu: DropdownMenuComponent = React.memo(
               {label}
             </Text>
           ) : null}
-          {showsLabel ? <Icon icon={ChevronDownIcon} size="sm" colorClassName="accent-muted-foreground" /> : null}
+          {showsLabel ? <Icon icon={ChevronDownIcon} size="sm" colorClassName="accent-icon" /> : null}
         </Pressable>
         <BottomSheet
           visible={isOpen}

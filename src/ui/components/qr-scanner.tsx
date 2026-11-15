@@ -78,12 +78,12 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { scheduleOnRN } from "react-native-worklets";
 import { withUniwind } from "uniwind";
 
 import { cn } from "../lib/cn";
 import { playSuccessFeedback } from "../lib/haptics";
 import { SCAN_LINE_MOTION, SCANNER_SHEET_MOTION } from "../lib/motion";
+import { OVERLAY_SHOWN, useOverlayPresence } from "../lib/use-overlay-presence";
 import { scanQrFromGallery, type GalleryScanDevice, type GalleryScanOutcome } from "../lib/qr-gallery-scan";
 import {
   launchGoogleScanner,
@@ -270,14 +270,14 @@ export const QrScanFromGalleryButton = React.memo(
       <View ref={ref} className="gap-2">
         <Button
           label={text.scanFromGallery}
-          variant="secondary"
+          variant="outline"
           icon={ImagesIcon}
           onPress={scan}
           loading={busy}
           {...(testID === undefined ? {} : { testID })}
         />
         {message === null ? null : (
-          <Text accessibilityLiveRegion="polite" className="text-center font-sans text-sm text-muted-foreground">
+          <Text accessibilityLiveRegion="polite" className="text-center font-sans text-body text-muted-foreground">
             {message}
           </Text>
         )}
@@ -372,15 +372,6 @@ interface CameraScannerProps {
 }
 
 /** The sheet's offset as a fraction of the screen's height: 0 in place, 1 just below the screen. */
-const SHEET_SHOWN = 0;
-const SHEET_HIDDEN = 1;
-
-interface SheetState {
-  /** Counts the openings: each one mounts a fresh surface, and a slide away closes only its own. */
-  readonly opening: number;
-  readonly presented: boolean;
-}
-
 /**
  * The kit's own scanner: a full-screen modal over the live camera. The scanner animates itself rather
  * than leaving it to the Modal, which slides only its window: on Android the camera's own surface
@@ -395,44 +386,13 @@ const CameraScanner = React.forwardRef<ViewInstance, CameraScannerProps>(functio
   ref
 ): React.JSX.Element {
   const { height } = useWindowDimensions();
-  /**
-   * Which opening this is (it keys a fresh surface), and whether the sheet is presented: shown, or still
-   * sliding away — the Modal stays up until the sheet is off screen.
-   */
-  const [sheet, setSheet] = React.useState<SheetState>({ opening: 0, presented: visible });
-  const [wasVisible, setWasVisible] = React.useState(visible);
-  // Opened: present a fresh surface (adjusting state during render, React's documented pattern).
-  if (visible !== wasVisible) {
-    setWasVisible(visible);
-    if (visible) {
-      setSheet((current: SheetState): SheetState => ({ opening: current.opening + 1, presented: true }));
-    }
-  }
-
-  const offset = useSharedValue(visible ? SHEET_SHOWN : SHEET_HIDDEN);
-  // The end of a slide away reaches the JS thread later than the slide ends, and a slide that was
-  // already over can report after the scanner reopened: only the opening that slid away is closed.
-  const finishLeaving = React.useCallback((leftOpening: number): void => {
-    setSheet((current: SheetState): SheetState =>
-      current.opening === leftOpening ? { ...current, presented: false } : current
-    );
-  }, []);
-  const { opening } = sheet;
-  React.useEffect((): void => {
-    if (visible) {
-      offset.set(withTiming(SHEET_SHOWN, SCANNER_SHEET_MOTION.enter));
-      return;
-    }
-    offset.set(
-      withTiming(SHEET_HIDDEN, SCANNER_SHEET_MOTION.exit, (finished?: boolean): void => {
-        "worklet";
-        if (finished === true) {
-          scheduleOnRN(finishLeaving, opening);
-        }
-      })
-    );
-  }, [finishLeaving, offset, opening, visible]);
-  const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: offset.get() * height }] }));
+  // Which opening this is (it keys a fresh surface), whether the sheet is presented (shown, or still
+  // sliding away: the Modal stays up until it is off screen), and where it is on the way (lib/use-overlay-presence).
+  const sheet = useOverlayPresence(visible, SCANNER_SHEET_MOTION);
+  const { opening, progress } = sheet;
+  const sheetStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: (OVERLAY_SHOWN - progress.get()) * height }],
+  }));
 
   return (
     <Modal visible={sheet.presented} animationType="none" transparent onRequestClose={onClose}>
@@ -579,7 +539,7 @@ const CameraScannerSurface = React.forwardRef<ViewInstance, CameraScannerSurface
       <View className="absolute inset-0" style={barsStyle} pointerEvents="box-none">
         <View className="flex-row items-center justify-between px-4 py-2">
           <CloseButton label={labels.close} onPress={onClose} />
-          <Text accessibilityRole="header" className="font-sans-semibold text-lg text-scrim-foreground">
+          <Text accessibilityRole="header" className="font-sans-semibold text-h3 text-scrim-foreground">
             {labels.title}
           </Text>
           <View className={HEADER_SPACER_CLASS} />
@@ -801,7 +761,7 @@ function StatusLine({
         <Text
           accessibilityLiveRegion="polite"
           accessibilityRole="text"
-          className="shrink text-center font-sans-medium text-sm text-scrim-foreground">
+          className="shrink text-center font-sans-medium text-body text-scrim-foreground">
           {text}
         </Text>
       </View>
@@ -839,10 +799,10 @@ function PermissionPanel({
         <Icon icon={CameraIcon} size="2xl" colorClassName="accent-scrim-foreground" />
       </View>
       <View className="gap-2">
-        <Text accessibilityRole="header" className="text-center font-heading text-2xl text-scrim-foreground">
+        <Text accessibilityRole="header" className="text-center font-heading text-h2 text-scrim-foreground">
           {labels.permissionTitle}
         </Text>
-        <Text className="text-center font-sans text-base text-scrim-foreground opacity-80">
+        <Text className="text-center font-sans text-body-lg text-scrim-foreground opacity-80">
           {canAskAgain ? labels.permissionDescription : labels.permissionBlockedDescription}
         </Text>
       </View>
@@ -852,7 +812,7 @@ function PermissionPanel({
         <Button label={labels.openSettings} onPress={onOpenSettings} />
       )}
       {galleryMessage === null ? null : (
-        <Text accessibilityLiveRegion="polite" className="text-center font-sans text-sm text-scrim-foreground">
+        <Text accessibilityLiveRegion="polite" className="text-center font-sans text-body text-scrim-foreground">
           {galleryMessage}
         </Text>
       )}
@@ -931,7 +891,7 @@ function DockButton({
           <Icon icon={icon} size="lg" colorClassName={selected ? "accent-scrim" : "accent-scrim-foreground"} />
         )}
       </View>
-      <Text className="font-sans-medium text-xs text-scrim-foreground">{caption}</Text>
+      <Text className="font-sans-medium text-caption text-scrim-foreground">{caption}</Text>
     </Pressable>
   );
 }
