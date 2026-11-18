@@ -130,4 +130,15 @@ describe("Input", () => {
     expect(boxClassName("Name")).toContain("px-6");
     expect(boxClassName("Name")).not.toContain("px-3.5");
   });
+
+  it("can be read only, and a disabled input stays locked whatever the caller passes", async () => {
+    const view = await render(
+      <Input value="acme.com/s/1" onChange={jest.fn()} editable={false} accessibilityLabel="Link" testID="input" />
+    );
+    expect(screen.getByTestId("input")).toHaveProp("editable", false);
+    await view.rerender(
+      <Input value="x" onChange={jest.fn()} editable disabled accessibilityLabel="Link" testID="input" />
+    );
+    expect(screen.getByTestId("input")).toHaveProp("editable", false);
+  });
 });

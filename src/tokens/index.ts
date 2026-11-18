@@ -10,3 +10,5 @@ export type { MobileOnlyThemeName, MobileThemeName, ThemeName } from "./schema";
 export { isDarkTheme, MOBILE_ONLY_THEME_NAMES } from "./theme-names";
 export type { MobileRadii, MobileRadiusName, MobileTextRole, MobileTextStyle, MobileTypeScale } from "./schema";
 export { MOBILE_RADII, MOBILE_TYPE_SCALE } from "./mobile-typography";
+export type { DiagramColorVariable } from "./diagram";
+export { DIAGRAM_COLOR_TOKENS } from "./diagram";

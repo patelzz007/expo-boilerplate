@@ -34,7 +34,7 @@ const SUB_SCREEN_HEADINGS: readonly (readonly [AppRoute, ScreenHeading])[] = [
   [ROUTES.qrScanner, { title: QR_SCANNER_TITLE, subtitle: "Scan a code with your camera" }],
   [ROUTES.notifications, { title: NOTIFICATIONS_TITLE, subtitle: "Everything we've told you" }],
   [ROUTES.notificationSettings, { title: NOTIFICATION_SETTINGS_TITLE, subtitle: "What reaches you, and where" }],
-  [ROUTES.components, { title: SCREEN_TITLES.components, subtitle: "The UI kit, live" }],
+  [ROUTES.showcase, { title: SCREEN_TITLES.showcase, subtitle: "Every kit component, live, with its code" }],
 ];
 
 const HEADINGS: ReadonlyMap<string, ScreenHeading> = new Map<string, ScreenHeading>([
@@ -57,6 +57,40 @@ const DYNAMIC_HEADINGS: readonly DynamicHeading[] = [
 
 const NO_HEADING: ScreenHeading = { title: "", subtitle: "" };
 
+/** A showcase component's screen (`/showcase/button-group`) or its docs (`…/docs`). */
+const SHOWCASE_COMPONENT_PATH = /^\/showcase\/(?<slug>[a-z0-9-]+)(?<docs>\/docs)?$/u;
+
+/** `button-group` → "Button group": a component's name from its slug, without loading the showcase (it is not in every build). */
+export function componentNameOfSlug(slug: string): string {
+  const words = slug.split("-").join(" ");
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+}
+
+/** A showcase component's page: which component, and whether it is its docs. */
+export interface ShowcasePage {
+  readonly slug: string;
+  readonly docs: boolean;
+}
+
+/** The second line under a component's docs page: its name, then this. */
+export const SHOWCASE_DOCS_LABEL = "Docs & API";
+
+/** The showcase component page at `pathname` (`/showcase/button`, `/showcase/button/docs`), or `null`. */
+export function showcasePageOf(pathname: string): ShowcasePage | null {
+  const match = SHOWCASE_COMPONENT_PATH.exec(pathname)?.groups;
+  return match?.slug === undefined ? null : { slug: match.slug, docs: match.docs !== undefined };
+}
+
+/** A showcase component's heading: the showcase's title, and which component (and whether its docs) under it. */
+function showcaseComponentHeading(pathname: string): ScreenHeading | null {
+  const page = showcasePageOf(pathname);
+  if (page === null) {
+    return null;
+  }
+  const name = componentNameOfSlug(page.slug);
+  return { title: SCREEN_TITLES.showcase, subtitle: page.docs ? `${name} · ${SHOWCASE_DOCS_LABEL}` : name };
+}
+
 /** The heading of the screen at `pathname`; empty for a path the app does not have. */
 export function screenHeadingOf(pathname: string): ScreenHeading {
   const heading = HEADINGS.get(pathname);
@@ -64,5 +98,5 @@ export function screenHeadingOf(pathname: string): ScreenHeading {
     return heading;
   }
   const dynamic = DYNAMIC_HEADINGS.find(({ path }): boolean => path.test(pathname));
-  return dynamic?.heading ?? NO_HEADING;
+  return dynamic?.heading ?? showcaseComponentHeading(pathname) ?? NO_HEADING;
 }

@@ -6,5 +6,5 @@ export const SCREEN_TITLES = {
   devices: "Signed-in devices",
   appearance: "Appearance",
   appLock: "App lock",
-  components: "Components",
+  showcase: "Showcase",
 } satisfies Record<string, string>;

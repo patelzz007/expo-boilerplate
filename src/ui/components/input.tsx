@@ -25,11 +25,15 @@ import { useFieldContext } from "./field";
 /** The box around the text: border, fill, height, padding. */
 export const inputVariants = cva("flex-row gap-2", {
   variants: {
-    /** `default`: the outlined input. `ghost`: no border or fill, for an input inside another surface. */
+    /** `default`: the outlined input. `ghost`: no border or fill, for an input inside another surface. `filled`: a muted well. `underline`: a bottom rule only. */
     variant: {
       /** Outlined, in the fill of the surface under it (`surface`). */
       default: "border border-input",
       ghost: "border border-transparent bg-transparent",
+      /** A soft muted well with no edge, the same focused or not. */
+      filled: "border border-transparent",
+      /** Only a bottom rule, square, no fill: a form on a plain page. */
+      underline: "rounded-none border-0 border-b border-input bg-transparent px-0",
     },
     size: {
       sm: "min-h-10 rounded-button px-3",
@@ -62,8 +66,10 @@ export const inputVariants = cva("flex-row gap-2", {
   compoundVariants: [
     // Focus shows on an outlined input only, and an error outranks it.
     { variant: "default", state: "default", focused: true, className: "border-ring" },
-    // The ghost input draws no fill on any surface.
-    { variant: "ghost", className: "bg-transparent" },
+    // The ghost and underline inputs draw no fill on any surface; the filled one its muted well.
+    { variant: ["ghost", "underline"], className: "bg-transparent" },
+    { variant: "filled", className: "bg-muted" },
+    { variant: "underline", state: "default", focused: true, className: "border-ring" },
   ],
   defaultVariants: {
     variant: "default",
@@ -97,6 +103,7 @@ type PassThroughInputProps = Pick<
   | "autoComplete"
   | "autoCorrect"
   | "autoFocus"
+  | "editable"
   | "keyboardType"
   | "maxLength"
   | "returnKeyType"
@@ -150,6 +157,7 @@ export const Input = React.memo(
       loading,
       multiline = false,
       secureTextEntry = false,
+      editable = true,
       leading,
       trailing,
       accessibilityLabel,
@@ -203,7 +211,7 @@ export const Input = React.memo(
           onChangeText={handleChangeText}
           onFocus={handleFocus}
           onBlur={handleBlur}
-          editable={!isInactive}
+          editable={isInactive ? false : editable}
           secureTextEntry={secureTextEntry}
           multiline={multiline}
           textAlignVertical={multiline ? "top" : "center"}

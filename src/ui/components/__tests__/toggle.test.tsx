@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import BoldIcon from "lucide-react-native/icons/letter-b";
 import * as React from "react";
-import type { ViewInstance } from "react-native";
+import { Text, type ViewInstance } from "react-native";
 
 import { Toggle, toggleContentColorOf } from "../toggle";
 
@@ -96,5 +96,21 @@ describe("Toggle", () => {
     await fireEvent(toggle, "blur");
     expect(onFocus).toHaveBeenCalledTimes(1);
     expect(onBlur).toHaveBeenCalledTimes(1);
+  });
+
+  it("swaps its glyph and label while pressed, and is named by what it shows", async () => {
+    await render(
+      <Toggle
+        label="Bookmark"
+        pressedLabel="Bookmarked"
+        icon={BoldIcon}
+        pressedIcon={BoldIcon}
+        pressed
+        onChange={jest.fn()}
+        trailing={<Text>12</Text>}
+      />
+    );
+    expect(screen.getByRole("togglebutton", { name: "Bookmarked" })).toBeOnTheScreen();
+    expect(screen.getByText("12")).toBeOnTheScreen();
   });
 });

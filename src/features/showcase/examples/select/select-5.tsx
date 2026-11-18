@@ -1,0 +1,22 @@
+import { SelectField, type SelectOption } from "@/ui/components/select-field";
+import * as React from "react";
+
+const FRUITS: readonly SelectOption<string>[] = [
+  { value: "apple", label: "Apple" },
+  { value: "banana", label: "Banana" },
+  { value: "blueberry", label: "Blueberry" },
+];
+
+export function Select5Example(): React.JSX.Element {
+  const [value, setValue] = React.useState<string | null>(null);
+  return (
+    <SelectField
+      label="Fruit"
+      options={FRUITS}
+      value={value}
+      onChange={setValue}
+      placeholder="Select a fruit"
+      size="sm"
+    />
+  );
+}

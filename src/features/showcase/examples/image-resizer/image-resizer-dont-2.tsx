@@ -1,0 +1,19 @@
+import type { ImageSize } from "@/shared";
+import { ImageResizer } from "@/ui/components/image-resizer";
+import * as React from "react";
+
+const PHOTO = "https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?auto=format&fit=crop&w=800&q=80";
+
+export function ImageResizerDont2Example(): React.JSX.Element {
+  const [size, setSize] = React.useState<ImageSize>({ width: 200, height: 113 });
+  return (
+    <ImageResizer
+      uri={PHOTO}
+      alt="A laptop on a desk"
+      value={size}
+      onChange={setSize}
+      aspectRatio={16 / 9}
+      maxWidth={2000}
+    />
+  );
+}

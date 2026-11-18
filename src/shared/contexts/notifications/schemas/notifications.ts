@@ -3,6 +3,7 @@ import { z } from "zod";
 import { BaseResponseSchema, EpochMsSchema } from "../../../schemas/api/common";
 import { IanaTimeZoneSchema } from "../../reporting/schemas/analytics-time-zone";
 import { RichTextDocumentResponseSchema } from "./rich-text";
+import { MINUTES_PER_DAY } from "../../../lib/time";
 
 // ── Notifications (ADR 070): one catalog, four channels ──────────────────────────────────────────
 
@@ -34,7 +35,7 @@ export type NotificationDigestFrequency = z.output<typeof NotificationDigestFreq
 export const MARKETING_CONSENT_WORDING_VERSION = "2026-10-30";
 
 /** Minutes in a day: quiet hours are minutes after local midnight. */
-export const MINUTES_PER_DAY = 1_440;
+export { MINUTES_PER_DAY };
 const LAST_MINUTE_OF_DAY = MINUTES_PER_DAY - 1;
 export const MinuteOfDaySchema = z.number().int().min(0).max(LAST_MINUTE_OF_DAY);
 

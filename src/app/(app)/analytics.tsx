@@ -11,14 +11,17 @@
 
 import { PLATFORM_DISPLAY_REGION } from "@/shared";
 import CalendarRangeIcon from "lucide-react-native/icons/calendar-range";
+import ChartColumnIcon from "lucide-react-native/icons/chart-column";
 import ChevronDownIcon from "lucide-react-native/icons/chevron-down";
 import * as React from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Badge } from "@/ui/components/badge";
 import { DateRangePicker, type LocalDateRange } from "@/ui/components/date-range-picker";
+import { EmptyState } from "@/ui/components/empty";
 import { Icon } from "@/ui/components/icon";
 import { Screen } from "../../components/screen";
+import { FeatureFlagGate, MOBILE_ANALYTICS_FEATURE } from "../../contexts/feature-flags";
 import { SegmentedControl } from "@/ui/components/segmented-control";
 import { MutedText } from "@/ui/components/text";
 import {
@@ -39,7 +42,26 @@ import {
   useActivityToday,
 } from "../../contexts/reporting";
 
+/** Behind the mobile-analytics feature flag: while it is off, the tab is hidden and a link here says so. */
 export default function AnalyticsScreen(): React.JSX.Element {
+  return (
+    <FeatureFlagGate
+      flag={MOBILE_ANALYTICS_FEATURE}
+      fallback={
+        <Screen testID="analytics-unavailable">
+          <EmptyState
+            icon={ChartColumnIcon}
+            title="Not available yet"
+            message="Analytics isn't on for your account yet. It will appear in the tab bar when it is."
+          />
+        </Screen>
+      }>
+      <AnalyticsContent />
+    </FeatureFlagGate>
+  );
+}
+
+function AnalyticsContent(): React.JSX.Element {
   const [selection, setSelection] = React.useState<ActivitySelection>(DEFAULT_ACTIVITY_SELECTION);
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const today = useActivityToday();

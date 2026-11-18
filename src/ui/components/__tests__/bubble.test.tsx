@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import * as React from "react";
 import { Text, type ViewInstance } from "react-native";
 
@@ -61,5 +61,40 @@ describe("Bubble", () => {
     const ref = React.createRef<ViewInstance>();
     await render(<Bubble ref={ref} text="Hi" />);
     expect(ref.current).not.toBeNull();
+  });
+});
+
+describe("Bubble tones, reactions and quick replies", () => {
+  it("recolours with a tone, hangs reactions off its edge, and becomes a button with onPress", async () => {
+    const choose = jest.fn();
+    const { rerender } = await render(
+      <Bubble
+        text="Deploy failed"
+        tone="destructive"
+        testID="bubble"
+        reactions={[
+          { key: "eyes", emoji: "👀", count: 2, label: "2 people reacted with eyes" },
+          { key: "ok", emoji: "👍", label: "You reacted with thumbs up" },
+        ]}
+      />
+    );
+    expect(screen.getByTestId("bubble")).toHaveProp("className", expect.stringContaining("bg-destructive/10"));
+    expect(screen.getByRole("image", { name: "2 people reacted with eyes" })).toBeOnTheScreen();
+    expect(screen.getByText("Deploy failed")).toHaveProp(
+      "className",
+      expect.stringContaining("text-destructive-foreground")
+    );
+
+    await rerender(
+      <Bubble
+        text="Yes, ship it"
+        variant="sent"
+        tone="outline"
+        onPress={choose}
+        reactions={[{ key: "ok", emoji: "👍", label: "Thumbs up" }]}
+      />
+    );
+    await fireEvent.press(screen.getByRole("button", { name: "Yes, ship it" }));
+    expect(choose).toHaveBeenCalledTimes(1);
   });
 });

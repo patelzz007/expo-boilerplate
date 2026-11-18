@@ -1,11 +1,13 @@
 // The page header, on the page's own colour like the status bar above it (the app draws edge to
-// edge, as the starter kit does). It has two parts:
+// edge). It has two parts:
 //
 // - the pinned row — the leading control (the menu, or back) on the left, search (the command palette)
 //   and the notifications button on the right (its unread count on its corner) and, between them, the
 //   page's title: large, bold and CENTRED on the screen (a spacer as wide as the second right-hand
 //   button balances the row, ADR 079). The row never moves.
-// - the subtitle line — centred under the title.
+// - the subtitle line — centred under the title. Below a tab's first screen the shell gives a breadcrumb
+//   trail instead (where the page sits in the app; its levels are links), in the same one-line slot, so
+//   the header is as tall on every page.
 //
 // As the page scrolls (`progress` 0 → 1, src/lib/page-header-scroll.tsx) the header shrinks in place:
 // its background pulls up from the bottom edge, so the content's curved top stays attached to it, and
@@ -17,13 +19,13 @@
 // (no sheet under the header, ADR 079), so as it scrolls under the bar the two are one colour, with no
 // line, band or shadow between them, in every theme — including ones added later.
 //
-// It is rendered once by the app shell for every signed-in screen — screens never draw their own header.
-// Presentational and controlled: the caller gives the title, subtitle, which control leads and what each
-// control does. A new `titleKey` brings the new title in from `titleDrift` points away while the old one
-// leaves the other way (the page transition's timing), and the leading control cross-fades when it
-// changes. Under the OS "Reduce Motion" setting none of it runs and the new page's header simply
-// appears: an entrance that finishes the moment it starts can strand the view at its starting
-// opacity, which left the title, subtitle and back button invisible.
+// It is rendered once by the app shell for every signed-in screen — screens never draw their own
+// header. Presentational and controlled: the caller gives the title, subtitle, which control leads
+// and what each control does. A new `titleKey` brings the new title in from `titleDrift` points away
+// while the old one leaves the other way (the page transition's timing), and the leading control
+// cross-fades when it changes. Under the OS "Reduce Motion" setting none of it runs and the new page's
+// header simply appears: an entrance that finishes the moment it starts can strand the view at its
+// starting opacity, which left the title, subtitle and back button invisible.
 
 import ArrowLeftIcon from "lucide-react-native/icons/arrow-left";
 import BellIcon from "lucide-react-native/icons/bell";
@@ -52,9 +54,9 @@ const StyledAnimatedView = withUniwind(Animated.View);
 
 /**
  * The header's height below the status bar before it has been measured: the pinned row (`h-14`) and
- * the subtitle line (`text-body`, `pb-4`). The shell replaces it with the measured height on the first layout.
+ * the subtitle line (`h-6`, `pb-4`): 56 + 24 + 16. The shell replaces it with the measured height on the first layout.
  */
-export const PAGE_HEADER_ESTIMATED_HEIGHT = 92;
+export const PAGE_HEADER_ESTIMATED_HEIGHT = 96;
 
 /**
  * The pinned row's height below the status bar (`h-14`: keep the two in step). The row never moves,
@@ -71,22 +73,11 @@ const HIDDEN = 0;
 const VISIBLE = 1;
 const AT_REST = 0;
 /**
- * How the subtitle fades across the collapse: slowly at first, then away — an ease, not a straight line,
- * so the first few points of a scroll barely touch it. It runs over the whole collapse: the rising
- * background edge clips the line as it goes, so the text never shows over the content.
+ * How the subtitle fades across the collapse: slowly at first, then away — an ease, not a straight
+ * line, so the first few points of a scroll barely touch it. It runs over the whole collapse: the
+ * rising background edge clips the line as it goes, so the text never shows over the content.
  */
 const SUBTITLE_FADE = Easing.inOut(Easing.quad);
-
-/**
- * How far the header collapses: the subtitle line's measured height, rounded DOWN to whole points.
- * The background rises by exactly this much, so rounding up would lift its edge a fraction of a
- * point above the pinned row, where the content's scroll view starts: a sliver of the page's colour
- * then showed between the bar and the content (a hairline in the dark themes). Rounded down, the
- * bar's edge stays at or just below the row, over the top of the content, in the same colour.
- */
-export function collapseDistanceOf(event: LayoutChangeEvent): number {
-  return Math.floor(event.nativeEvent.layout.height);
-}
 
 export type PageHeaderLeading = "menu" | "back";
 
@@ -107,7 +98,7 @@ export interface PageHeaderProps {
   readonly onSearch: () => void;
   /** Unread notifications: a count on the bell's corner, and in its spoken name. Nothing at zero. */
   readonly notificationCount?: number;
-  /** The status bar's height: the band's colour runs up behind it. */
+  /** The status bar's height: the header's colour runs up behind it. */
   readonly topInset: number;
   /** 0 expanded … 1 collapsed, from the page's scroll position. */
   readonly progress: SharedValue<number>;
@@ -117,6 +108,8 @@ export interface PageHeaderProps {
   readonly onHeightChange?: (height: number) => void;
   /** Reports the subtitle line's height: how far the page scrolls while the header collapses. */
   readonly onCollapseDistanceChange?: (distance: number) => void;
+  /** In the subtitle's place: where the page sits in the app (a small, one-line Breadcrumb). It collapses as the subtitle does. */
+  readonly breadcrumb?: React.ReactNode;
   readonly testID?: string;
 }
 
@@ -167,6 +160,22 @@ function titleLeaving(drift: number): () => LayoutAnimation {
 const CONTROL_IN = FadeIn.duration(CONTROL_SWAP_MS).reduceMotion(ReduceMotion.System);
 const CONTROL_OUT = FadeOut.duration(CONTROL_SWAP_MS).reduceMotion(ReduceMotion.System);
 
+/** A measured layout height, rounded up to whole points (a fraction would leave a hairline gap). */
+export function measuredHeightOf(event: LayoutChangeEvent): number {
+  return Math.ceil(event.nativeEvent.layout.height);
+}
+
+/**
+ * How far the header collapses: the subtitle line's measured height, rounded DOWN to whole points.
+ * The background rises by exactly this much, so rounding up would lift its edge a fraction of a
+ * point above the pinned row, where the content's scroll view starts: a sliver of the page's colour
+ * then showed between the bar and the content (a hairline in the dark themes). Rounded down, the
+ * bar's edge stays at or just below the row, over the top of the content, in the same colour.
+ */
+export function collapseDistanceOf(event: LayoutChangeEvent): number {
+  return Math.floor(event.nativeEvent.layout.height);
+}
+
 export function PageHeader({
   title,
   subtitle,
@@ -183,6 +192,7 @@ export function PageHeader({
   collapseDistance,
   onHeightChange,
   onCollapseDistanceChange,
+  breadcrumb,
   testID,
 }: PageHeaderProps): React.JSX.Element {
   const [slots, setSlots] = React.useState<TitleSlots>({
@@ -199,7 +209,7 @@ export function PageHeader({
   const topInsetStyle = React.useMemo((): { readonly paddingTop: number } => ({ paddingTop: topInset }), [topInset]);
   const reportHeight = React.useCallback(
     (event: LayoutChangeEvent): void => {
-      onHeightChange?.(Math.ceil(event.nativeEvent.layout.height));
+      onHeightChange?.(measuredHeightOf(event));
     },
     [onHeightChange]
   );
@@ -236,7 +246,7 @@ export function PageHeader({
       style={topInsetStyle}
       testID={testID}>
       {/* The header's colour, status bar included: it rises from below as the header collapses, with
-          no line along its bottom edge. */}
+			    no line along its bottom edge. */}
       <StyledAnimatedView
         pointerEvents="none"
         className="absolute inset-0 bg-background"
@@ -308,19 +318,40 @@ export function PageHeader({
           />
         </View>
       </View>
-      {/* Kept clear of the buttons on both sides, centred under the title. */}
+      {/* One line under the title, as tall whichever it holds: the subtitle, kept clear of the buttons on
+			    both sides, or the trail, which takes the full width. It tucks away as the header collapses. */}
       <StyledAnimatedView
-        pointerEvents="none"
+        pointerEvents="box-none"
         onLayout={reportCollapseDistance}
-        className="overflow-hidden px-24 pb-4"
+        className="overflow-hidden pb-4"
         style={subtitleClipStyle}
         testID={testID === undefined ? undefined : `${testID}-subtitle-clip`}>
-        <StyledAnimatedView style={subtitleStyle} testID={testID === undefined ? undefined : `${testID}-subtitle`}>
-          <StyledAnimatedView key={slots.current.key} {...(animates ? { entering: CONTROL_IN } : {})}>
-            <Text numberOfLines={1} className="text-center font-sans text-body text-muted-foreground">
-              {slots.current.subtitle}
-            </Text>
-          </StyledAnimatedView>
+        <StyledAnimatedView
+          pointerEvents="box-none"
+          style={subtitleStyle}
+          className="h-6 justify-center"
+          testID={testID === undefined ? undefined : `${testID}-subtitle-text`}>
+          {breadcrumb === undefined ? (
+            <StyledAnimatedView
+              pointerEvents="none"
+              key={slots.current.key}
+              {...(animates ? { entering: CONTROL_IN } : {})}
+              className="px-24">
+              <Text
+                numberOfLines={1}
+                className="text-center font-sans text-body text-muted-foreground"
+                testID={testID === undefined ? undefined : `${testID}-subtitle`}>
+                {slots.current.subtitle}
+              </Text>
+            </StyledAnimatedView>
+          ) : (
+            <StyledAnimatedView
+              key={`trail:${slots.current.key}`}
+              {...(animates ? { entering: CONTROL_IN } : {})}
+              className="items-center px-5">
+              {breadcrumb}
+            </StyledAnimatedView>
+          )}
         </StyledAnimatedView>
       </StyledAnimatedView>
     </View>
@@ -363,7 +394,8 @@ export function notificationsLabelOf(count: number): string {
   return count > 0 ? `Notifications, ${String(count)} unread` : "Notifications";
 }
 
-/** A 44 pt round icon button with no resting fill — a press shows a soft circle (as the starter kit's). */
+/** A 44 pt round icon button with no resting fill — a press shows a soft circle. */
+
 function HeaderIconButton({
   icon,
   accessibilityLabel,

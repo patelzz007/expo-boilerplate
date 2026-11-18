@@ -13,6 +13,8 @@ module.exports = function babelConfig(api) {
   api.cache.using(() => process.env.NODE_ENV);
   return {
     presets: ["babel-preset-expo"],
+    // `marked`'s named regex groups stay native under Jest too (babel/keep-native-named-groups.cjs).
+    plugins: ["./babel/keep-native-named-groups.cjs"],
     env: {
       test: {
         plugins: ["@babel/plugin-transform-dynamic-import"],

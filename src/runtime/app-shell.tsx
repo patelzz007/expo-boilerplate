@@ -11,6 +11,7 @@ import { LaunchScreen } from "../components/launch-screen";
 import { PrivacyCover } from "../components/privacy-cover";
 import { useAppLockLifecycle } from "../features/app-lock/use-app-lock-lifecycle";
 import { loadPreferences } from "../features/preferences/persistence";
+import { FeatureFlagsProvider } from "../contexts/feature-flags";
 import { PreferencesStoreProvider, useOnboardingCompleted } from "../features/preferences/facade";
 import { SessionStoreProvider, useSessionRoute } from "../features/session/facade";
 import { startAppRuntime, type ReadyAppRuntime } from "./app-runtime";
@@ -28,14 +29,16 @@ export interface AppShellProps {
   readonly fontsReady: boolean;
 }
 
-/** Root providers, in the order of §9.4: query client, session store, preferences store. */
+/** Root providers, in the order of §9.4: query client, session store, preferences store, then feature flags (sample data). */
 export function AppShell({ runtime, fontsReady }: AppShellProps): React.JSX.Element {
   return (
     <ReadyRuntimeProvider runtime={runtime}>
       <QueryClientProvider client={runtime.queryClient}>
         <SessionStoreProvider store={runtime.sessionStore}>
           <PreferencesStoreProvider store={runtime.preferencesStore}>
-            <GuardedNavigator runtime={runtime} fontsReady={fontsReady} />
+            <FeatureFlagsProvider>
+              <GuardedNavigator runtime={runtime} fontsReady={fontsReady} />
+            </FeatureFlagsProvider>
           </PreferencesStoreProvider>
         </SessionStoreProvider>
       </QueryClientProvider>

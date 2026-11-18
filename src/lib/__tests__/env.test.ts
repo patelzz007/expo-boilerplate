@@ -29,6 +29,7 @@ const DEV: RawMobileEnv = {
   showDemoAccount: undefined,
   allowLanHttpApi: undefined,
   jsonPlaceholderUrl: undefined,
+  showcase: undefined,
 };
 const RELEASE: RawMobileEnv = { ...DEV, isDevelopment: false };
 
@@ -44,6 +45,7 @@ describe("resolveMobileEnv", () => {
           androidStoreUrl: null,
           showDemoAccounts: false,
           jsonPlaceholderUrl: DEFAULT_JSON_PLACEHOLDER_URL,
+          showcase: raw.isDevelopment,
         },
       });
     }
@@ -193,6 +195,32 @@ describe("resolveMobileEnv", () => {
         });
       }
     }
+  });
+});
+
+describe("the component showcase (EXPO_PUBLIC_SHOWCASE)", () => {
+  it("is always in a development build, whatever the flag says", () => {
+    for (const showcase of [undefined, "false", "true"]) {
+      expect(resolveMobileEnv({ ...DEV, showcase })).toMatchObject({ ok: true, env: { showcase: true } });
+    }
+  });
+
+  it("is left out of a release build unless it was built with EXPO_PUBLIC_SHOWCASE=true", () => {
+    for (const showcase of [undefined, "", "false"]) {
+      expect(resolveMobileEnv({ ...RELEASE, showcase })).toMatchObject({ ok: true, env: { showcase: false } });
+    }
+    expect(resolveMobileEnv({ ...RELEASE, showcase: "true" })).toMatchObject({ ok: true, env: { showcase: true } });
+  });
+
+  it("rejects any other EXPO_PUBLIC_SHOWCASE, naming the variable, what it accepts and an example", () => {
+    expect(resolveMobileEnv({ ...DEV, showcase: "yes" })).toEqual({
+      ok: false,
+      issue: {
+        variable: "EXPO_PUBLIC_SHOWCASE",
+        message: "must be true or false, or left unset",
+        example: MOBILE_ENV_EXAMPLES.EXPO_PUBLIC_SHOWCASE,
+      },
+    });
   });
 });
 

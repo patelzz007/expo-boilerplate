@@ -65,4 +65,14 @@ describe("Icon", () => {
     expect(className).toContain("size-5");
     expect(className).not.toContain("size-4.5");
   });
+
+  it("fills its shape in its colour when asked, and draws only the outline otherwise", async () => {
+    const view = await render(<Icon icon={HouseIcon} colorClassName="accent-primary" filled testID="icon" />);
+    const filled = screen.getByTestId("icon", { includeHiddenElements: true });
+    expect(filled.props.fill).toBe(filled.props.stroke);
+    expect(filled.props.fill).not.toBe("none");
+
+    await view.rerender(<Icon icon={HouseIcon} colorClassName="accent-primary" testID="icon" />);
+    expect(screen.getByTestId("icon", { includeHiddenElements: true }).props.fill).toBe("none");
+  });
 });

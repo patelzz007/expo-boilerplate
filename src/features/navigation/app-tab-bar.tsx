@@ -10,7 +10,8 @@ import * as React from "react";
 import { FloatingTabBar, type FloatingTabBarItem } from "../../components/floating-tab-bar";
 import { playSelectionFeedback } from "@/ui/lib/haptics";
 import { useKeyboardVisible } from "../../lib/use-keyboard-visible";
-import { appTabOf } from "./app-tabs";
+import { MOBILE_FEATURE_FLAGS, useEnabledFeatureFlags } from "../../contexts/feature-flags";
+import { appTabOf, isTabOffered } from "./app-tabs";
 import { usePreloadedTabs } from "./use-preloaded-tabs";
 
 export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps): React.JSX.Element | null {
@@ -18,12 +19,13 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
   usePreloadedTabs();
   // Set by the navigator: what it reports to screens as the tab bar's height (src/components/screen.tsx).
   const reportHeight = React.use(BottomTabBarHeightCallbackContext);
+  const enabledFeatureFlags = useEnabledFeatureFlags(MOBILE_FEATURE_FLAGS);
 
   const items = React.useMemo(
     (): readonly FloatingTabBarItem[] =>
       state.routes.flatMap((route, position): FloatingTabBarItem[] => {
         const tab = appTabOf(route.name);
-        if (tab === undefined) {
+        if (tab === undefined || !isTabOffered(tab, enabledFeatureFlags)) {
           return [];
         }
         const selected = position === state.index;
@@ -47,7 +49,7 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
           },
         ];
       }),
-    [emitter, navigateToTab, state.index, state.routes]
+    [emitter, enabledFeatureFlags, navigateToTab, state.index, state.routes]
   );
 
   if (keyboardVisible) {

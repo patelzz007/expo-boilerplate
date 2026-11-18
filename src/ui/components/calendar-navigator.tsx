@@ -42,6 +42,9 @@ import { cn } from "../lib/cn";
 import { playSelectionFeedback } from "../lib/haptics";
 import { Icon, type LucideIcon } from "./icon";
 
+/** Where the header puts the month and year and the steps. */
+export type CalendarNavigatorLayout = "centered" | "start";
+
 /** What sits under the header: the shown month's days, its year's months, or the years. */
 export type CalendarView = "days" | "months" | "years";
 
@@ -57,6 +60,8 @@ export interface CalendarNavigatorProps {
   readonly onMonthChange: (month: CalendarMonth) => void;
   /** The shown month's day grid. */
   readonly children: React.ReactNode;
+  /** `centered`: the month and year between the steps. `start`: the month and year at the start, both steps together at the end. Default `centered`. */
+  readonly layout?: CalendarNavigatorLayout | undefined;
   /** Extra classes for the root view, merged last. */
   readonly className?: string | undefined;
   readonly testID?: string | undefined;
@@ -117,7 +122,7 @@ function navigatorFormatsOf(locale: string): NavigatorFormats {
 
 export const CalendarNavigator = React.memo(
   React.forwardRef<ViewInstance, CalendarNavigatorProps>(function CalendarNavigator(
-    { month, minMonth, maxMonth, locale, onMonthChange, children, className, testID },
+    { month, minMonth, maxMonth, locale, onMonthChange, children, layout = "centered", className, testID },
     ref
   ): React.JSX.Element {
     const [view, setView] = React.useState<CalendarView>("days");
@@ -157,38 +162,75 @@ export const CalendarNavigator = React.memo(
 
     return (
       <View ref={ref} className={cn("gap-2", className)} testID={testID}>
-        <View className="flex-row items-center justify-between">
-          <MonthStep
-            icon={ChevronLeftIcon}
-            label="Previous month"
-            enabled={canGoBack}
-            visible={view === "days"}
-            onPress={showPrevious}
-          />
-          <View className="flex-row items-center gap-1">
-            <ViewToggle
-              text={monthName}
-              label={`Month: ${monthName}`}
-              hint="Shows the months to choose from"
-              expanded={view === "months"}
-              onPress={toggleMonths}
+        {layout === "centered" ? (
+          <View className="flex-row items-center justify-between">
+            <MonthStep
+              icon={ChevronLeftIcon}
+              label="Previous month"
+              enabled={canGoBack}
+              visible={view === "days"}
+              onPress={showPrevious}
             />
-            <ViewToggle
-              text={yearName}
-              label={`Year: ${yearName}`}
-              hint="Shows the years to choose from"
-              expanded={view === "years"}
-              onPress={toggleYears}
+            <View className="flex-row items-center gap-1">
+              <ViewToggle
+                text={monthName}
+                label={`Month: ${monthName}`}
+                hint="Shows the months to choose from"
+                expanded={view === "months"}
+                onPress={toggleMonths}
+              />
+              <ViewToggle
+                text={yearName}
+                label={`Year: ${yearName}`}
+                hint="Shows the years to choose from"
+                expanded={view === "years"}
+                onPress={toggleYears}
+              />
+            </View>
+            <MonthStep
+              icon={ChevronRightIcon}
+              label="Next month"
+              enabled={canGoOn}
+              visible={view === "days"}
+              onPress={showNext}
             />
           </View>
-          <MonthStep
-            icon={ChevronRightIcon}
-            label="Next month"
-            enabled={canGoOn}
-            visible={view === "days"}
-            onPress={showNext}
-          />
-        </View>
+        ) : (
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center gap-1">
+              <ViewToggle
+                text={monthName}
+                label={`Month: ${monthName}`}
+                hint="Shows the months to choose from"
+                expanded={view === "months"}
+                onPress={toggleMonths}
+              />
+              <ViewToggle
+                text={yearName}
+                label={`Year: ${yearName}`}
+                hint="Shows the years to choose from"
+                expanded={view === "years"}
+                onPress={toggleYears}
+              />
+            </View>
+            <View className="flex-row items-center">
+              <MonthStep
+                icon={ChevronLeftIcon}
+                label="Previous month"
+                enabled={canGoBack}
+                visible={view === "days"}
+                onPress={showPrevious}
+              />
+              <MonthStep
+                icon={ChevronRightIcon}
+                label="Next month"
+                enabled={canGoOn}
+                visible={view === "days"}
+                onPress={showNext}
+              />
+            </View>
+          </View>
+        )}
         {view === "days" ? children : null}
         {view === "months" ? (
           <MonthChooser

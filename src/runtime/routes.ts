@@ -27,8 +27,12 @@ export const ROUTES = {
   notifications: "/settings/notifications",
   /** What reaches the person, and where (saved on this phone). */
   notificationSettings: "/settings/notification-settings",
-  /** The UI kit's live gallery (src/ui), opened from the drawer's Developer section. */
-  components: "/settings/components",
+  /**
+   * The UI kit's component showcase (features/showcase): every component, live, with its code and docs — the web
+   * admin's showcase on a phone. `/showcase/<slug>` and `/showcase/<slug>/docs` are its component screens
+   * (features/showcase/showcase-routes.ts). Opened from the drawer's Developer section.
+   */
+  showcase: "/showcase",
 } satisfies Record<string, Href>;
 
 /** Any one of the app's routes. */

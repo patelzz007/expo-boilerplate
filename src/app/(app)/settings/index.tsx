@@ -1,5 +1,5 @@
 // ============================================
-// Settings (§10.9) — appearance, security, devices, app lock, components, about, sign out. Rows a demo
+// Settings (§10.9) — appearance, security, devices, app lock, the showcase, about, sign out. Rows a demo
 // role may not see are hidden here as in the drawer (the same `PERMISSION.*`, drawer-destinations.ts).
 // ============================================
 
@@ -26,6 +26,7 @@ import { QR_SCANNER_TITLE } from "../../../features/qr-scanner/labels";
 import { useAppLockEnabled, usePreferencesCommands, useThemePreference } from "../../../features/preferences/facade";
 import { THEME_LABELS } from "../../../features/preferences/labels";
 import { canReplayOnboarding } from "../../../lib/env";
+import { SCREEN_TITLES } from "../../../features/navigation/screen-titles";
 import { ROUTES } from "../../../runtime/routes";
 import { PERMISSION } from "@/shared";
 import { useAuthorization } from "../../../features/authorization/facade";
@@ -63,8 +64,8 @@ export default function SettingsScreen(): React.JSX.Element {
   const openQrScanner = React.useCallback((): void => {
     router.push(ROUTES.qrScanner);
   }, [router]);
-  const openComponents = React.useCallback((): void => {
-    router.push(ROUTES.components);
+  const openShowcase = React.useCallback((): void => {
+    router.push(ROUTES.showcase);
   }, [router]);
 
   /** Development and test builds only (`canReplayOnboarding`): onboarding's "seen" flag lives in the Keychain, which outlives reinstalls (ADR 041). */
@@ -86,7 +87,7 @@ export default function SettingsScreen(): React.JSX.Element {
   const canSeeDevices = auth.can(PERMISSION.SESSION.LIST);
   const canReadPdfs = auth.can(PERMISSION.REPORT.READ);
   const canScanCodes = auth.can(PERMISSION.REDEMPTION.CREATE);
-  const canUseDeveloperTools = __DEV__ && auth.can(PERMISSION.DEVTOOLS.READ);
+  const canOpenShowcase = env.showcase && auth.can(PERMISSION.DEVTOOLS.READ);
 
   return (
     <Screen>
@@ -124,14 +125,14 @@ export default function SettingsScreen(): React.JSX.Element {
           ) : null}
         </ListGroup>
       ) : null}
-      {/* The UI kit gallery is a development tool (settings/components.tsx). */}
-      {canUseDeveloperTools ? (
+      {/* The component showcase is a developer tool, in a build that carries it (lib/env.ts). */}
+      {canOpenShowcase ? (
         <ListGroup title="Developer">
           <ListRow
             icon={BlocksIcon}
-            label="Components"
-            description="Every component in the UI kit, live"
-            onPress={openComponents}
+            label={SCREEN_TITLES.showcase}
+            description="Every kit component, live, with its code"
+            onPress={openShowcase}
           />
         </ListGroup>
       ) : null}

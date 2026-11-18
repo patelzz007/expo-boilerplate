@@ -2,7 +2,12 @@ import { screen } from "expo-router/testing-library";
 import * as React from "react";
 
 import { PERMISSION, type CapabilitySlug } from "@/shared";
-import { createTestRuntime, renderInApp } from "../../../../../test/app-harness";
+import {
+  createTestRuntime,
+  renderInApp,
+  TEST_RAW_ENV,
+  type TestRuntimeOverrides,
+} from "../../../../../test/app-harness";
 import SettingsScreen from "../../../../app/(app)/settings/index";
 import { SessionCapabilitiesProvider } from "../../../../features/authorization/facade";
 import { sessionActions } from "../../../../features/session/actions";
@@ -16,8 +21,11 @@ function SettingsUnderSession(): React.JSX.Element {
   );
 }
 
-async function renderSettingsFor(capabilities: readonly CapabilitySlug[]): Promise<void> {
-  const runtime = createTestRuntime();
+async function renderSettingsFor(
+  capabilities: readonly CapabilitySlug[],
+  overrides: TestRuntimeOverrides = {}
+): Promise<void> {
+  const runtime = createTestRuntime(overrides);
   runtime.sessionStore.dispatch(
     sessionActions.signedIn({ fullName: "Ada Lovelace", email: "ada@example.com", capabilities })
   );
@@ -30,7 +38,7 @@ describe("Settings (§10.9) — rows gated as the drawer gates them", () => {
     expect(screen.getByLabelText("Build type: Development build")).toBeOnTheScreen();
   });
 
-  it("shows a role holding everything its devices, documents and gallery", async () => {
+  it("shows a role holding everything its devices, documents and the showcase", async () => {
     await renderSettingsFor([
       PERMISSION.SESSION.LIST,
       PERMISSION.REPORT.READ,
@@ -41,7 +49,13 @@ describe("Settings (§10.9) — rows gated as the drawer gates them", () => {
     expect(screen.getByRole("button", { name: "Signed-in devices" })).toBeOnTheScreen();
     expect(screen.getByText("PDF viewer")).toBeOnTheScreen();
     expect(screen.getByText("QR scanner")).toBeOnTheScreen();
-    expect(screen.getByText("Components")).toBeOnTheScreen();
+    expect(screen.getByText("Showcase")).toBeOnTheScreen();
+  });
+
+  it("leaves the showcase out of a release build that does not carry it, whatever the role", async () => {
+    await renderSettingsFor([PERMISSION.DEVTOOLS.READ], { rawEnv: { ...TEST_RAW_ENV, isDevelopment: false } });
+
+    expect(screen.queryByText("Showcase")).toBeNull();
   });
 
   it("hides the rows a role may not see, and a group left empty", async () => {
@@ -51,7 +65,7 @@ describe("Settings (§10.9) — rows gated as the drawer gates them", () => {
     expect(screen.queryByRole("button", { name: "Signed-in devices" })).toBeNull();
     expect(screen.queryByText("PDF viewer")).toBeNull();
     expect(screen.getByText("QR scanner")).toBeOnTheScreen();
-    expect(screen.queryByText("Components")).toBeNull();
+    expect(screen.queryByText("Showcase")).toBeNull();
   });
 
   it("drops the Documents group for a role that may open neither document screen", async () => {

@@ -148,6 +148,7 @@ explained in `.env.example`; the same variables as the starter kit's mobile app,
 | `EXPO_PUBLIC_IOS_STORE_URL`, `EXPO_PUBLIC_ANDROID_STORE_URL` | `src/lib/env.ts` | empty | Store pages for an "Update required" screen (`https://` only) |
 | `EXPO_PUBLIC_SHOW_DEMO_ACCOUNT` | `src/lib/env.ts` | off | `true`: the quick sign-in buttons in a release build too (a test APK; the demo passwords are then inside it) |
 | `EXPO_PUBLIC_API_JSON_PLACEHOLDER` | `src/lib/env.ts` | `https://jsonplaceholder.typicode.com` | The public demo API the Team list reads (`https://` only) |
+| `EXPO_PUBLIC_SHOWCASE` | `src/lib/env.ts` | off | `true`: the component showcase (`/showcase`) in a release build too (an internal build for the team). Always on in development; never in a store build |
 | `MOBILE_APP_NAME`, `MOBILE_APP_SLUG`, `MOBILE_BUNDLE_ID`, `MOBILE_SCHEME` | `app.config.ts` | `app.json`'s values | The app's name, Expo slug, package / bundle id and URL scheme. Rename the app here, never in code |
 
 `EXPO_PUBLIC_*` values are baked into the app when it is bundled and are public: never put a secret
@@ -189,7 +190,10 @@ src/
     preferences/         theme and app lock preferences (Zustand store + secure-store persistence)
     session/             demo session store
     sample-users/        live API example: paged list + details (fetch + zod + TanStack Query + skeletons)
-    pdf-viewer/  qr-scanner/  component-gallery/  toast/
+    pdf-viewer/  qr-scanner/  toast/
+    showcase/            the UI kit's component showcase (/showcase): every component live, its code, docs and Do / Don't pairs;
+                         generated modules from `pnpm run showcase:generate` (scripts/generate-showcase.ts), in a build that
+                         carries it (development, or EXPO_PUBLIC_SHOWCASE=true)
   contexts/              domain areas: identity (auth, devices, profile), reporting
   components/            app-level building blocks: Screen, PageHeader, drawer, tab bar, charts
   lib/                   query client, fonts, secure store, motion helpers

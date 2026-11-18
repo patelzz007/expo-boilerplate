@@ -2,6 +2,7 @@ import HouseIcon from "lucide-react-native/icons/house";
 import ShieldCheckIcon from "lucide-react-native/icons/shield-check";
 
 import { PERMISSION, type CapabilitySlug, type SidebarMenuData, type SidebarMenuItem } from "@/shared";
+import { ROUTES } from "../../../runtime/routes";
 import { APP_TABS } from "../app-tabs";
 import {
   compileDrawerMenu,
@@ -25,12 +26,13 @@ const DEVTOOLS = PERMISSION.DEVTOOLS.READ;
 
 const EVERYTHING: DrawerAccess = {
   capabilities: [DEVICES, PDFS, SCANNER, DEVTOOLS],
-  enabledFeatureFlags: ["developer-tools"],
+  enabledFeatureFlags: ["showcase", "mobile-analytics"],
 };
 
+/** A session's access; analytics is on, as its sample flag is. */
 function accessWith(
   capabilities: readonly CapabilitySlug[],
-  enabledFeatureFlags: DrawerAccess["enabledFeatureFlags"] = []
+  enabledFeatureFlags: DrawerAccess["enabledFeatureFlags"] = ["mobile-analytics"]
 ): DrawerAccess {
   return { capabilities, enabledFeatureFlags };
 }
@@ -103,7 +105,7 @@ describe("the drawer's menu (mobile-drawer-items.json)", () => {
       ["Account", ["/settings/security", "/settings/devices"]],
       ["Preferences", ["/settings/notification-settings", "/settings/appearance", "/settings/app-lock"]],
       ["Documents", ["/settings/pdf-viewer", "/settings/qr-scanner"]],
-      ["Developer", ["/settings/components"]],
+      ["Developer", ["/showcase"]],
     ]);
   });
 
@@ -126,17 +128,18 @@ describe("the drawer's menu (mobile-drawer-items.json)", () => {
     const titlesOf = (access: DrawerAccess): readonly string[] =>
       outline(drawerGroupsFor(access)).map(([title]) => title);
 
-    expect(titlesOf(accessWith([DEVTOOLS], ["developer-tools"]))).toContain("Developer");
+    expect(titlesOf(accessWith([DEVTOOLS], ["showcase"]))).toContain("Developer");
     expect(titlesOf(accessWith([DEVTOOLS]))).not.toContain("Developer");
-    expect(titlesOf(accessWith([], ["developer-tools"]))).not.toContain("Developer");
+    expect(titlesOf(accessWith([], ["showcase"]))).not.toContain("Developer");
   });
 
-  it("nests the shipped gallery the full six levels deep", () => {
+  it("lists the showcase straight under Developer, one level deep", () => {
     const developer = drawerGroupsFor(EVERYTHING).find(
       (group: DrawerGroup): boolean => group.heading?.title === "Developer"
     );
 
-    expect(depthOf(developer?.nodes.at(0))).toBe(MAX_DRAWER_DEPTH);
+    expect(depthOf(developer?.nodes.at(0))).toBe(1);
+    expect(developer?.nodes.at(0)).toMatchObject({ kind: "screen", route: ROUTES.showcase });
   });
 });
 
@@ -245,9 +248,16 @@ describe("checks made when the menu loads", () => {
 });
 
 describe("enabledDrawerFeatureFlags", () => {
-  it("turns the developer tools on in a development build only", () => {
-    expect(enabledDrawerFeatureFlags({ developmentBuild: true })).toStrictEqual(["developer-tools"]);
-    expect(enabledDrawerFeatureFlags({ developmentBuild: false })).toStrictEqual([]);
+  it("lists the showcase only in a build that carries it, and analytics while its flag is on", () => {
+    expect(enabledDrawerFeatureFlags({ showcase: true, mobileAnalytics: true })).toStrictEqual(["showcase", "mobile-analytics"]);
+    expect(enabledDrawerFeatureFlags({ showcase: false, mobileAnalytics: false })).toStrictEqual([]);
+  });
+
+  it("hides the Analytics link while the mobile-analytics flag is off", () => {
+    const routesOf = (access: DrawerAccess): readonly string[] =>
+      drawerGroupsFor(access).flatMap((group: DrawerGroup) => destinationsOf(group.nodes).map((screen) => screen.route));
+    expect(routesOf(accessWith([]))).toContain("/analytics");
+    expect(routesOf(accessWith([], []))).not.toContain("/analytics");
   });
 });
 

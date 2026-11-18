@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import ArrowRightIcon from "lucide-react-native/icons/arrow-right";
 import * as React from "react";
-import type { ViewInstance } from "react-native";
+import { Text, type ViewInstance } from "react-native";
 
 import { Button } from "../button";
 
@@ -143,5 +144,44 @@ describe("Button", () => {
     await fireEvent(button, "blur");
     expect(onFocus).toHaveBeenCalledTimes(1);
     expect(onBlur).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts its glyph after the label when asked", async () => {
+    await render(
+      <Button label="Get started" icon={ArrowRightIcon} iconPosition="end" onPress={jest.fn()} testID="button" />
+    );
+    const children = screen.getByTestId("button").children;
+    expect(screen.getByText("Get started")).toBeOnTheScreen();
+    expect(children.length).toBeGreaterThan(1);
+  });
+
+  it("draws what the caller puts before and after the label", async () => {
+    await render(<Button label="Inbox" onPress={jest.fn()} leading={<Text>avatar</Text>} trailing={<Text>12</Text>} />);
+    expect(screen.getByText("avatar")).toBeOnTheScreen();
+    expect(screen.getByText("12")).toBeOnTheScreen();
+  });
+
+  it("becomes a left-aligned two-line choice with a description", async () => {
+    await render(
+      <Button
+        label="Credit card"
+        description="Visa, Mastercard and Amex"
+        variant="outline"
+        onPress={jest.fn()}
+        testID="button"
+      />
+    );
+    expect(screen.getByText("Visa, Mastercard and Amex")).toHaveProp("numberOfLines", 2);
+    expect(String(screen.getByTestId("button").props.className)).toContain("justify-start");
+  });
+
+  it("has a link variant and the extra small and large sizes, the small ones with a 44 pt touch area", async () => {
+    await render(<Button label="Help" variant="link" size="xs" onPress={jest.fn()} testID="xs" />);
+    expect(screen.getByText("Help")).toHaveProp("className", expect.stringContaining("text-link"));
+    expect(screen.getByTestId("xs")).toHaveProp("hitSlop", 8);
+
+    await render(<Button label="Upgrade" size="lg" onPress={jest.fn()} testID="lg" />);
+    expect(String(screen.getByTestId("lg").props.className)).toContain("min-h-14");
+    expect(screen.getByTestId("lg").props.hitSlop).toBeUndefined();
   });
 });

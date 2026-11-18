@@ -230,6 +230,28 @@ export default defineConfig({
       rules: { "workspace/no-color-literals": "off" },
     },
     {
+      // Colours as data, as above: the colour picker's parser and conversions are tested on the colour values
+      // themselves, the diagram's resolver on the literal colours it writes into Pele's SVG, and the signature
+      // pad's SVG export on the stroke colour it is given. In the component showcase: the colour picker's and the
+      // colour field's examples hold the colours a person picks, the signature pad's examples the stroke colour of
+      // the SVG they export, the empty-state drawings' test the values its stylesheet stub resolves, and the
+      // generator (Node) maps the highlighter theme's colours to the code view's roles.
+      files: [
+        "src/ui/lib/__tests__/color.test.ts",
+        "src/ui/components/__tests__/color-picker.test.tsx",
+        "src/ui/lib/__tests__/diagram.test.ts",
+        "src/ui/components/__tests__/signature-pad.test.tsx",
+        "src/features/showcase/examples/color-picker/**",
+        "src/features/showcase/examples/input/input-28.tsx",
+        "src/features/showcase/examples/signature-pad/signature-pad-5.tsx",
+        "src/features/showcase/examples/signature-pad/signature-pad-12.tsx",
+        "src/features/showcase/__tests__/empty-illustration.test.tsx",
+        "scripts/lib/showcase/code.ts",
+        "scripts/lib/showcase/__tests__/showcase.test.ts",
+      ],
+      rules: { "workspace/no-color-literals": "off" },
+    },
+    {
       // The token generator's file writer and its checks run on Node (`pnpm run tokens:generate`), not Hermes,
       // as does the type-scale check, which reads the app's source files (Jest on Node, never in the bundle).
       files: ["scripts/**", "src/tokens/generator/__tests__/**", "src/ui/lib/__tests__/type-scale.test.ts"],
@@ -237,9 +259,9 @@ export default defineConfig({
       rules: { "eslint/no-restricted-imports": "off" },
     },
     {
-      // Build tooling is plain JavaScript run by Node (Babel, Metro, the lint plugin), not app code on
-      // Hermes: it has no static types for the type-aware rules to check, and Node built-ins are fine.
-      files: ["*.config.js", "tooling/**/*.mjs"],
+      // Build tooling is plain JavaScript run by Node (Babel and its plugins, Metro, the lint plugin), not app
+      // code on Hermes: it has no static types for the type-aware rules to check, and Node built-ins are fine.
+      files: ["*.config.js", "tooling/**/*.mjs", "babel/**/*.cjs"],
       env: { node: true },
       rules: {
         "eslint/no-restricted-imports": "off",

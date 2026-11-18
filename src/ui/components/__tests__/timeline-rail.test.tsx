@@ -52,15 +52,42 @@ describe("TimelineRailItem", () => {
     expect(column?.children.at(-1)).toBe(screen.getByTestId("first-connector", { includeHiddenElements: true }));
   });
 
-  it("lowers the node onto a padded row's first line when aligned to a row", async () => {
+  it("centres the node on a list row, with the connector halves joining it to its neighbours only", async () => {
     await render(
-      <TimelineRailItem node={<TimelineRailIcon icon={TagIcon} testID="node" />} align="row" testID="entry">
-        <Text>fix: a commit</Text>
-      </TimelineRailItem>
+      <>
+        <TimelineRailItem
+          node={<TimelineRailIcon icon={TagIcon} testID="first-node" />}
+          align="center"
+          isFirst
+          testID="first">
+          <Text>fix: the first commit</Text>
+        </TimelineRailItem>
+        <TimelineRailItem node={<TimelineRailIcon icon={TagIcon} />} align="center" isLast testID="last">
+          <Text>feat: the last commit</Text>
+        </TimelineRailItem>
+      </>
     );
 
-    const column = screen.getByTestId("node", { includeHiddenElements: true }).parent;
-    expect(column?.props.className).toContain("pt-2");
+    const column = screen.getByTestId("first-node", { includeHiddenElements: true }).parent;
+    expect(column?.props.className).toContain("justify-center");
+    // Nothing above the first node, nothing below the last; the halves between them are drawn.
+    expect(screen.getByTestId("first-connector-above", { includeHiddenElements: true })).toHaveProp(
+      "className",
+      expect.stringContaining("bg-transparent")
+    );
+    expect(screen.getByTestId("first-connector", { includeHiddenElements: true })).toHaveProp(
+      "className",
+      expect.stringContaining("bg-border")
+    );
+    expect(screen.getByTestId("last-connector-above", { includeHiddenElements: true })).toHaveProp(
+      "className",
+      expect.stringContaining("bg-border")
+    );
+    expect(screen.getByTestId("last-connector", { includeHiddenElements: true })).toHaveProp(
+      "className",
+      expect.stringContaining("bg-transparent")
+    );
+    expect(screen.getByTestId("first-content")).toHaveProp("className", expect.stringContaining("pb-0"));
   });
 
   it("centres a compact entry on its node, and has a dense size", async () => {
@@ -116,5 +143,30 @@ describe("TimelineRailIcon", () => {
     const className = String(screen.getByTestId("disc").props.className);
     expect(className).toContain("size-7");
     expect(className).not.toContain("size-6");
+  });
+});
+
+describe("TimelineRailItem horizontal", () => {
+  it("lays an entry out under its node, with a date above and a line to the next", async () => {
+    await render(
+      <TimelineRailItem node={<Text>dot</Text>} above={<Text>Q1</Text>} orientation="horizontal" testID="phase">
+        <Text>Plan</Text>
+      </TimelineRailItem>
+    );
+    expect(screen.getByText("Q1")).toBeOnTheScreen();
+    expect(screen.getByText("Plan")).toBeOnTheScreen();
+    expect(screen.getByTestId("phase-connector", { includeHiddenElements: true })).toHaveProp(
+      "className",
+      expect.stringContaining("bg-border")
+    );
+    await render(
+      <TimelineRailItem node={<Text>dot</Text>} orientation="horizontal" isLast testID="last">
+        <Text>Ship</Text>
+      </TimelineRailItem>
+    );
+    expect(screen.getByTestId("last-connector", { includeHiddenElements: true })).toHaveProp(
+      "className",
+      expect.stringContaining("bg-transparent")
+    );
   });
 });

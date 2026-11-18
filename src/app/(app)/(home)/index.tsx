@@ -1,11 +1,12 @@
 // ============================================
 // Home (§10.7) — the starter shell's placeholder dashboard
 // ============================================
-// Shows who is signed in, a "Discover" carousel of things to try (features/home-highlights), and the
-// team members read from a public demo API (features/sample-users) through TanStack Query: a skeleton
-// while the first load runs, Previous / Next through the pages (the page on screen stays while the
-// next loads), the cached pages on every later visit, and pull to refresh. A team member opens their
-// details (team/[id].tsx). Products replace this screen with their own.
+// Greets who is signed in for the time of day ("Good morning, …", features/home) above their email, a
+// "Discover" carousel of things to try (features/home-highlights), and the team members read from a public demo API
+// (features/sample-users) through TanStack Query: a skeleton while the first load runs, Previous / Next
+// through the pages (the page on screen stays while the next loads), the cached pages on every later
+// visit, and pull to refresh. A team member opens their details (team/[id].tsx). Products replace this
+// screen with their own.
 //
 // The page lives in the URL (`/?page=2`, lib/url-state), not in component state: a deep link opens
 // the list on that page, and a page past the end (`?page=99`) settles on the last one.
@@ -21,6 +22,7 @@ import { IconTile } from "@/ui/components/icon-tile";
 import { BodyText, MutedText, Subheading } from "@/ui/components/text";
 import { Screen } from "../../../components/screen";
 import { HomeHighlights } from "../../../features/home-highlights/home-highlights";
+import { greetingOf } from "../../../features/home/greeting";
 import type { SampleUser } from "../../../features/sample-users/sample-users";
 import { pageCountOf, SampleUsersCard } from "../../../features/sample-users/sample-users-card";
 import { teamMemberHref } from "../../../features/sample-users/team-member-route";
@@ -31,6 +33,8 @@ import { useUrlState } from "../../../lib/url-state/use-url-state";
 
 export default function HomeScreen(): React.JSX.Element {
   const user = useSessionUser();
+  // The time the screen opened: the greeting follows the part of the day it opened in.
+  const [openedAt] = React.useState((): Date => new Date());
   const router = useRouter();
   const [{ page }, updateUrlState] = useUrlState(TEAM_MEMBERS_URL_STATE);
   const sampleUsers = useSampleUsersPage(page);
@@ -70,7 +74,7 @@ export default function HomeScreen(): React.JSX.Element {
           <View className="flex-row items-center gap-4">
             <Avatar name={user.fullName} imageUrl={null} />
             <View className="flex-1 gap-0.5">
-              <Subheading>{user.fullName}</Subheading>
+              <Subheading>{greetingOf(user.fullName, openedAt)}</Subheading>
               <MutedText>{user.email}</MutedText>
             </View>
           </View>

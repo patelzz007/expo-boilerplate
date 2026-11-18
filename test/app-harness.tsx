@@ -11,6 +11,7 @@ import * as React from "react";
 import { Text } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { FeatureFlagsProvider } from "../src/contexts/feature-flags";
 import type { BuildIdentity } from "../src/lib/build-identity";
 import type { RawMobileEnv } from "../src/lib/env";
 import type { ThemePreference } from "../src/lib/secure-store";
@@ -36,6 +37,7 @@ export const TEST_RAW_ENV: RawMobileEnv = {
   showDemoAccount: undefined,
   allowLanHttpApi: undefined,
   jsonPlaceholderUrl: undefined,
+  showcase: undefined,
 };
 
 /** A development build with no update running and no install time: the build line shows its type and version only. */
@@ -86,6 +88,8 @@ const TEST_SAFE_AREA_METRICS = {
 };
 /** The toast's top under test: there is no header to sit below. */
 const TOAST_TOP = 0;
+/** The toast's bottom under test: there is no home indicator to float above. */
+const TOAST_BOTTOM = 0;
 
 export interface AppProvidersProps {
   readonly children: React.ReactNode;
@@ -95,10 +99,13 @@ export function AppProviders({ children }: AppProvidersProps): React.JSX.Element
   const [toastStore] = React.useState(createToastStore);
   return (
     <SafeAreaProvider initialMetrics={TEST_SAFE_AREA_METRICS}>
-      <ToastStoreProvider store={toastStore}>
-        {children}
-        <ToastHost top={TOAST_TOP} />
-      </ToastStoreProvider>
+      {/* The sample flags, as the app shell mounts them. */}
+      <FeatureFlagsProvider>
+        <ToastStoreProvider store={toastStore}>
+          {children}
+          <ToastHost top={TOAST_TOP} bottom={TOAST_BOTTOM} />
+        </ToastStoreProvider>
+      </FeatureFlagsProvider>
     </SafeAreaProvider>
   );
 }

@@ -69,15 +69,21 @@ interface GlyphProps {
   readonly strokeWidth: number;
   /** Filled in by Uniwind from `colorClassName`; unresolved, the glyph keeps its default. */
   readonly color?: string | undefined;
+  /** Fill the glyph's shape in its colour (a picked star, a liked heart). */
+  readonly filled: boolean;
   readonly testID?: string | undefined;
 }
 
-function Glyph({ icon: IconGlyph, size, strokeWidth, color, testID }: GlyphProps): React.JSX.Element {
+/** react-native-svg's name for the glyph's own colour (its `color` prop), which the stroke already uses. */
+const CURRENT_COLOR = "currentColor";
+
+function Glyph({ icon: IconGlyph, size, strokeWidth, color, filled, testID }: GlyphProps): React.JSX.Element {
   return (
     <IconGlyph
       size={size}
       strokeWidth={strokeWidth}
       {...(color === undefined ? {} : { color })}
+      {...(filled ? { fill: CURRENT_COLOR } : {})}
       {...(testID === undefined ? {} : { testID })}
     />
   );
@@ -92,6 +98,8 @@ export interface IconProps {
   readonly weight?: IconWeight | undefined;
   /** An `accent-*` token utility: `accent-primary`, `accent-muted-foreground`, … */
   readonly colorClassName: string;
+  /** Fill the glyph's shape in its colour, not only its outline (a picked star, a liked heart). */
+  readonly filled?: boolean | undefined;
   /** Extra classes for the glyph's box, merged last (layout: `mt-0.5`, `absolute`). */
   readonly className?: string | undefined;
   /** Set on the glyph itself (its drawn size and stroke are what tests check). */
@@ -105,7 +113,7 @@ export interface IconProps {
  */
 export const Icon = React.memo(
   React.forwardRef<ViewInstance, IconProps>(function Icon(
-    { icon, size = "lg", weight = "regular", colorClassName, className, testID },
+    { icon, size = "lg", weight = "regular", colorClassName, filled = false, className, testID },
     ref
   ): React.JSX.Element {
     return (
@@ -115,6 +123,7 @@ export const Icon = React.memo(
           size={ICON_SIZES[size]}
           strokeWidth={ICON_STROKE_WIDTHS[weight]}
           colorClassName={colorClassName}
+          filled={filled}
           testID={testID}
         />
       </View>

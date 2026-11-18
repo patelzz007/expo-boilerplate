@@ -33,6 +33,7 @@
 
 import { HttpUrlEnvSchema } from "@/shared";
 
+import type { ShowcaseScreens } from "../features/showcase/showcase-screens";
 import type { DemoAccount } from "./demo-account-list";
 import { z } from "zod";
 
@@ -41,6 +42,31 @@ export const DEFAULT_DEV_API_PORT = 8080;
 
 /** The public demo API the Team list reads when `EXPO_PUBLIC_API_JSON_PLACEHOLDER` is unset. */
 export const DEFAULT_JSON_PLACEHOLDER_URL = "https://jsonplaceholder.typicode.com";
+
+/**
+ * Whether this bundle carries the showcase, decided when it is called: the same test as `loadBundledShowcase`'s,
+ * so a screen can send a store build away without loading anything.
+ */
+export function isShowcaseBundled(): boolean {
+  return __DEV__ || process.env.EXPO_PUBLIC_SHOWCASE === "true";
+}
+
+/**
+ * The component showcase's screens (features/showcase), when this bundle carries them: always in development,
+ * and in a release build only when it was built with `EXPO_PUBLIC_SHOWCASE=true` (an internal build for the
+ * team, the web admin's `ADMIN_SHOWCASE`) — never a store build. Every example of every kit component is a lot
+ * of code nobody outside the team needs.
+ *
+ * The test must stay exactly this shape, and the import inside it: Metro folds it at build time (see
+ * `loadBundledDemoAccounts`), so without the flag the branch, the import and every example are removed before
+ * the bundle is assembled. `null`: this build has no showcase.
+ */
+export async function loadBundledShowcase(): Promise<ShowcaseScreens | null> {
+  if (__DEV__ || process.env.EXPO_PUBLIC_SHOWCASE === "true") {
+    return (await import("../features/showcase/showcase-screens")).SHOWCASE_SCREENS;
+  }
+  return null;
+}
 
 /** Highest TCP port. */
 const MAX_PORT = 65_535;
@@ -54,6 +80,7 @@ export const MobileEnvVariableSchema = z.enum([
   "EXPO_PUBLIC_SHOW_DEMO_ACCOUNT",
   "EXPO_PUBLIC_ALLOW_LAN_HTTP_API",
   "EXPO_PUBLIC_API_JSON_PLACEHOLDER",
+  "EXPO_PUBLIC_SHOWCASE",
 ]);
 
 export type MobileEnvVariable = z.output<typeof MobileEnvVariableSchema>;
@@ -67,6 +94,7 @@ export const MOBILE_ENV_EXAMPLES: Readonly<Record<MobileEnvVariable, string>> = 
   EXPO_PUBLIC_SHOW_DEMO_ACCOUNT: "true",
   EXPO_PUBLIC_ALLOW_LAN_HTTP_API: "true",
   EXPO_PUBLIC_API_JSON_PLACEHOLDER: DEFAULT_JSON_PLACEHOLDER_URL,
+  EXPO_PUBLIC_SHOWCASE: "true",
 };
 
 /** An absolute `https://` URL — every address outside development. Trailing slashes stripped. */
@@ -139,6 +167,8 @@ export interface RawMobileEnv {
   readonly allowLanHttpApi: string | undefined;
   /** `EXPO_PUBLIC_API_JSON_PLACEHOLDER`, as written. */
   readonly jsonPlaceholderUrl: string | undefined;
+  /** `EXPO_PUBLIC_SHOWCASE`, as written. */
+  readonly showcase: string | undefined;
 }
 
 /** The validated configuration. */
@@ -153,6 +183,8 @@ export interface MobileEnv {
   readonly showDemoAccounts: boolean;
   /** Base URL of the public demo API the Team list reads (no trailing slash). */
   readonly jsonPlaceholderUrl: string;
+  /** The component showcase (`/showcase`) is in this build: always in development, and in a release built with `EXPO_PUBLIC_SHOWCASE=true`. */
+  readonly showcase: boolean;
 }
 
 /** Why the configuration is unusable: which variable, and why — never its value. */
@@ -290,6 +322,10 @@ export function resolveMobileEnv(raw: RawMobileEnv): MobileEnvResult {
   if (jsonPlaceholderUrl === null) {
     return failure("EXPO_PUBLIC_API_JSON_PLACEHOLDER", "must be an https:// URL, or left unset");
   }
+  const showcase = parseBooleanFlag(raw.showcase);
+  if (showcase === null) {
+    return failure("EXPO_PUBLIC_SHOWCASE", `must be ${BooleanFlagSchema.options.join(" or ")}, or left unset`);
+  }
   return {
     ok: true,
     env: {
@@ -299,6 +335,7 @@ export function resolveMobileEnv(raw: RawMobileEnv): MobileEnvResult {
       androidStoreUrl: androidStoreUrl.url,
       showDemoAccounts,
       jsonPlaceholderUrl,
+      showcase: raw.isDevelopment || showcase,
     },
   };
 }
@@ -317,6 +354,7 @@ export function readRawMobileEnv(): RawMobileEnv {
     showDemoAccount: process.env.EXPO_PUBLIC_SHOW_DEMO_ACCOUNT,
     allowLanHttpApi: process.env.EXPO_PUBLIC_ALLOW_LAN_HTTP_API,
     jsonPlaceholderUrl: process.env.EXPO_PUBLIC_API_JSON_PLACEHOLDER,
+    showcase: process.env.EXPO_PUBLIC_SHOWCASE,
   };
 }
 

@@ -1,0 +1,12 @@
+import { Field } from "@/ui/components/field";
+import { Input } from "@/ui/components/input";
+import * as React from "react";
+
+export function Input20Example(): React.JSX.Element {
+  const [value, setValue] = React.useState<string>("");
+  return (
+    <Field label="Name" orientation="horizontal">
+      <Input value={value} onChange={setValue} />
+    </Field>
+  );
+}

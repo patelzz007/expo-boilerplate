@@ -43,14 +43,17 @@ export const MOBILE_DRAWER_AUTHORIZATION: ReadonlyMap<string, SidebarAuthorizati
   [ROUTES.pdfViewer, { permissions: [PERMISSION.REPORT.READ] }],
   // Scanning a code redeems it.
   [ROUTES.qrScanner, { permissions: [PERMISSION.REDEMPTION.CREATE] }],
-  // The UI kit gallery is a developer tool.
-  [ROUTES.components, { permissions: [PERMISSION.DEVTOOLS.READ] }],
+  // The component showcase is a developer tool.
+  [ROUTES.showcase, { permissions: [PERMISSION.DEVTOOLS.READ] }],
 ]);
 
 /** The switches an item can wait on besides its capabilities (`featureFlag` in the JSON). */
 export const DrawerFeatureFlagSchema = z.enum([
-  // The UI kit gallery: a developer tool, listed in development builds only (its route redirects in a store build).
-  "developer-tools",
+  // The component showcase: a developer tool, listed in a build that carries it (development, or a release built
+  // with EXPO_PUBLIC_SHOWCASE=true — lib/env.ts); its routes redirect in any other build.
+  "showcase",
+  // The Analytics tab: the mobile-analytics feature flag (contexts/feature-flags).
+  "mobile-analytics",
 ]);
 
 export type DrawerFeatureFlag = z.output<typeof DrawerFeatureFlagSchema>;
@@ -207,16 +210,20 @@ export function drawerGroupsFor(
     .map(resolveGroup);
 }
 
-/** What turns the flags on: whether this is a development build (`__DEV__`). */
+/** What turns the flags on: whether this build carries the showcase (the env's `showcase`), and whether the mobile-analytics flag is on. */
 export interface DrawerFeatureSwitches {
-  readonly developmentBuild: boolean;
+  readonly showcase: boolean;
+  readonly mobileAnalytics: boolean;
 }
 
-/** The flags that are on: the developer tools in a development build. */
-export function enabledDrawerFeatureFlags({ developmentBuild }: DrawerFeatureSwitches): readonly DrawerFeatureFlag[] {
+/** The flags that are on: the showcase in a build that carries it, analytics while its flag is on. */
+export function enabledDrawerFeatureFlags({ showcase, mobileAnalytics }: DrawerFeatureSwitches): readonly DrawerFeatureFlag[] {
   const flags: DrawerFeatureFlag[] = [];
-  if (developmentBuild) {
-    flags.push("developer-tools");
+  if (showcase) {
+    flags.push("showcase");
+  }
+  if (mobileAnalytics) {
+    flags.push("mobile-analytics");
   }
   return flags;
 }
