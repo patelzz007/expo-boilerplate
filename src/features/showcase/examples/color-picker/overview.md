@@ -37,7 +37,7 @@ Designers pick by eye; developers paste values. The picker serves both.
 
 ## Integrating with other components
 
-Check text on a picked colour with `contrastRatio` from `@/ui/lib/color`.
+Check text on a picked colour with `contrastRatio` from `@workspace/ui-native/lib/color`.
 
 ## Frequently asked questions
 

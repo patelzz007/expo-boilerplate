@@ -3,7 +3,7 @@ import { ColorPickerInput } from "@/ui/components/color-picker";
 import { Field } from "@/ui/components/field";
 import * as React from "react";
 import { View } from "react-native";
-import { contrastRatio, parseHex, type Rgba } from "@/ui/lib/color";
+import { contrastRatio, parseHexOr, type Rgba } from "@/ui/lib/color";
 
 import { ignorePress } from "../example-support";
 
@@ -15,7 +15,7 @@ const MIN_CONTRAST = 4.5;
 export function ColorPicker15Example(): React.JSX.Element {
   const [color, setColor] = React.useState<string>("#fde047");
   const error =
-    contrastRatio(parseHex(color) ?? BLACK, WHITE) < MIN_CONTRAST
+    contrastRatio(parseHexOr(color, BLACK), WHITE) < MIN_CONTRAST
       ? "Too light for white text: pick a darker colour."
       : undefined;
   return (

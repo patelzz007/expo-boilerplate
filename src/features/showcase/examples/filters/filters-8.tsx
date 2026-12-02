@@ -19,7 +19,7 @@ function firstText(value: FilterBarEditorProps["value"], fallback: string): stri
 }
 
 /** Four priorities fit one row of segments. */
-function PriorityEditor({ field, value, onValueChange }: FilterBarEditorProps): React.JSX.Element {
+export function PriorityEditor({ field, value, onValueChange }: FilterBarEditorProps): React.JSX.Element {
   const options = (field.options ?? []).map((option) => ({ value: option.value, label: option.label }));
   return (
     <SegmentedControl
@@ -32,7 +32,7 @@ function PriorityEditor({ field, value, onValueChange }: FilterBarEditorProps): 
 }
 
 /** Channels read better as a list with descriptions. */
-function ChannelEditor({ field, value, onValueChange }: FilterBarEditorProps): React.JSX.Element {
+export function ChannelEditor({ field, value, onValueChange }: FilterBarEditorProps): React.JSX.Element {
   const options = (field.options ?? []).map((option) => ({
     value: option.value,
     label: option.label,
@@ -42,7 +42,7 @@ function ChannelEditor({ field, value, onValueChange }: FilterBarEditorProps): R
 }
 
 /** Tags pressed on and off, several at once. */
-function TagEditor({ field, value, onValueChange }: FilterBarEditorProps): React.JSX.Element {
+export function TagEditor({ field, value, onValueChange }: FilterBarEditorProps): React.JSX.Element {
   const options = (field.options ?? []).map((option) => ({ value: option.value, label: option.label }));
   const pressed = filterValueItems(value).map(scalarText);
   const change = React.useCallback(

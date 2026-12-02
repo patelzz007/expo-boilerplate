@@ -33,6 +33,8 @@ import type {
   EventCalendarOffDaysConfig,
   EventCalendarResource,
   EventCalendarSegment,
+  EventCalendarTimedSegment,
+  EventCalendarWeekBar,
   WeekStartsOn,
 } from "./event-calendar-types";
 import { DAYS_PER_WEEK, MS_PER_MINUTE } from "@/shared";
@@ -259,23 +261,23 @@ export function segmentOccurrence<TData extends EventCalendarEventData>(
     const next = addZonedDays(cursor, 1, timeZone);
     const segStart = laterOf(clampStart, cursor);
     const segEnd = earlierOf(clampEnd, next);
-    if (segEnd.getTime() > segStart.getTime() || isZeroLength) {
-      const isStart = segStart.getTime() === occStart.getTime();
-      const isEnd = segEnd.getTime() === occEnd.getTime();
-      const startMin = differenceInMinutes(segStart, cursor);
-      const timing = occurrence.allDay
-        ? {}
-        : { startMin, endMin: Math.max(differenceInMinutes(segEnd, cursor), startMin) };
-      segments.push({
-        occurrence,
-        day: cursor,
-        isStart,
-        isEnd,
-        continuesBefore: !isStart,
-        continuesAfter: !isEnd,
-        ...timing,
-      });
-    }
+    // Every day the loop visits holds part of the span: the cursor is before the clamped end, and the next
+    // midnight is after both the cursor and the clamped start (a zero-length span gets its one segment).
+    const isStart = segStart.getTime() === occStart.getTime();
+    const isEnd = segEnd.getTime() === occEnd.getTime();
+    const startMin = differenceInMinutes(segStart, cursor);
+    const timing = occurrence.allDay
+      ? {}
+      : { startMin, endMin: Math.max(differenceInMinutes(segEnd, cursor), startMin) };
+    segments.push({
+      occurrence,
+      day: cursor,
+      isStart,
+      isEnd,
+      continuesBefore: !isStart,
+      continuesAfter: !isEnd,
+      ...timing,
+    });
     if (isZeroLength) {
       break;
     }
@@ -306,14 +308,16 @@ export function isBarOccurrence(
 interface PackingItem<TData extends EventCalendarEventData> {
   readonly segment: EventCalendarSegment<TData>;
   readonly startMin: number;
+  readonly endMin: number;
   readonly effectiveEnd: number;
   column: number;
 }
 
 function toPackingItem<TData extends EventCalendarEventData>(segment: EventCalendarSegment<TData>): PackingItem<TData> {
-  const startMin = segment.startMin ?? 0;
-  const endMin = segment.endMin ?? startMin;
-  return { segment, startMin, effectiveEnd: Math.max(endMin, startMin + MIN_PACK_SLOT), column: 0 };
+  // Only timed segments are packed, and a timed segment carries both minutes.
+  const { startMin = 0 } = segment;
+  const { endMin = startMin } = segment;
+  return { segment, startMin, endMin, effectiveEnd: Math.max(endMin, startMin + MIN_PACK_SLOT), column: 0 };
 }
 
 function comparePackingItems<TData extends EventCalendarEventData>(
@@ -360,9 +364,9 @@ function itemsOverlap<TData extends EventCalendarEventData>(
  */
 export function packTimedSegments<TData extends EventCalendarEventData>(
   segments: readonly EventCalendarSegment<TData>[]
-): EventCalendarSegment<TData>[] {
+): EventCalendarTimedSegment<TData>[] {
   const items = segments.map(toPackingItem).sort(comparePackingItems);
-  const packed: EventCalendarSegment<TData>[] = [];
+  const packed: EventCalendarTimedSegment<TData>[] = [];
   for (const cluster of clusterItems(items)) {
     const columnEnds: number[] = [];
     const byColumn = new Map<number, PackingItem<TData>[]>();
@@ -380,13 +384,24 @@ export function packTimedSegments<TData extends EventCalendarEventData>(
     for (const item of cluster) {
       let columnSpan = 1;
       while (item.column + columnSpan < columnCount) {
-        const occupants = byColumn.get(item.column + columnSpan) ?? [];
-        if (occupants.some((occupant: PackingItem<TData>): boolean => itemsOverlap(occupant, item))) {
+        // Every column below the count holds at least the item that opened it.
+        if (
+          byColumn
+            .get(item.column + columnSpan)
+            ?.some((occupant: PackingItem<TData>): boolean => itemsOverlap(occupant, item)) === true
+        ) {
           break;
         }
         columnSpan++;
       }
-      packed.push({ ...item.segment, column: item.column, columnCount, columnSpan });
+      packed.push({
+        ...item.segment,
+        startMin: item.startMin,
+        endMin: item.endMin,
+        column: item.column,
+        columnCount,
+        columnSpan,
+      });
     }
   }
   return packed;
@@ -433,7 +448,7 @@ export function packWeekRowLanes<TData extends EventCalendarEventData>(
   rowStart: Date,
   timeZone: string,
   columnCount: number = DAYS_PER_WEEK
-): EventCalendarSegment<TData>[] {
+): EventCalendarWeekBar<TData>[] {
   const rowStartDay = zonedStartOfDay(rowStart, timeZone);
   const merged = new Map<string, WeekBar<TData>>();
   for (const segment of segments) {
@@ -463,7 +478,7 @@ export function packWeekRowLanes<TData extends EventCalendarEventData>(
   for (const bar of bars) {
     bar.lane = claimLane(lanes, bar.colStart, bar.colSpan, columnCount);
   }
-  return bars.map((bar: WeekBar<TData>): EventCalendarSegment<TData> => ({
+  return bars.map((bar: WeekBar<TData>): EventCalendarWeekBar<TData> => ({
     ...bar.segment,
     isStart: bar.isStart,
     isEnd: bar.isEnd,
@@ -476,17 +491,38 @@ export function packWeekRowLanes<TData extends EventCalendarEventData>(
   }));
 }
 
+/** How many lanes a week row's bars stack into: one past the highest lane, 0 for no bars. */
+export function weekBarLaneCount(bars: readonly EventCalendarWeekBar[]): number {
+  return bars.reduce((max: number, bar: EventCalendarWeekBar): number => Math.max(max, bar.lane + 1), 0);
+}
+
+/** Whether a week bar covers the day `offset` columns from its row start. */
+export function weekBarCovers(bar: EventCalendarWeekBar, offset: number): boolean {
+  return bar.colStart <= offset && offset < bar.colStart + bar.colSpan;
+}
+
+/**
+ * Visible-column position of a bar packed from VISIBLE days only (the time grid's all-day row): its first day is
+ * always a shown column, so unlike `gridPosition` there is no fully hidden case. Hidden days inside it are skipped.
+ */
+export function visibleWeekBarPosition(offsets: readonly number[], bar: EventCalendarWeekBar): GridPosition {
+  return {
+    column: offsets.indexOf(bar.colStart),
+    span: offsets.filter((offset: number): boolean => weekBarCovers(bar, offset)).length,
+  };
+}
+
 export interface EventCalendarDayBucket<TData extends EventCalendarEventData = EventCalendarEventData> {
   readonly allDay: readonly EventCalendarSegment<TData>[];
   /** Packed (column/columnCount/columnSpan set), in start order. */
-  readonly timed: readonly EventCalendarSegment<TData>[];
+  readonly timed: readonly EventCalendarTimedSegment<TData>[];
 }
 
 export interface EventCalendarWeekRow<TData extends EventCalendarEventData = EventCalendarEventData> {
   readonly rowIndex: number;
   readonly rowStart: Date;
   /** Laned bar segments (one per occurrence per row). */
-  readonly bars: readonly EventCalendarSegment<TData>[];
+  readonly bars: readonly EventCalendarWeekBar<TData>[];
 }
 
 export interface EventCalendarIndex<TData extends EventCalendarEventData = EventCalendarEventData> {

@@ -217,7 +217,10 @@ export interface DrawerFeatureSwitches {
 }
 
 /** The flags that are on: the showcase in a build that carries it, analytics while its flag is on. */
-export function enabledDrawerFeatureFlags({ showcase, mobileAnalytics }: DrawerFeatureSwitches): readonly DrawerFeatureFlag[] {
+export function enabledDrawerFeatureFlags({
+  showcase,
+  mobileAnalytics,
+}: DrawerFeatureSwitches): readonly DrawerFeatureFlag[] {
   const flags: DrawerFeatureFlag[] = [];
   if (showcase) {
     flags.push("showcase");

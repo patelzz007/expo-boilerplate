@@ -6,14 +6,14 @@ import { Popover } from "@/ui/components/popover";
 import * as React from "react";
 import { Text, View } from "react-native";
 
-import { ignorePress } from "../example-support";
+import { ignorePress, itemAt, type NonEmpty } from "../example-support";
 
 interface Step {
   readonly title: string;
   readonly text: string;
 }
 
-const STEPS: readonly Step[] = [
+const STEPS: NonEmpty<Step> = [
   { title: "Projects", text: "Every project you can see lives here." },
   { title: "Search", text: "Find anything with the search at the top." },
   { title: "Team", text: "Invite people and set what they can do." },
@@ -22,7 +22,7 @@ const STEPS: readonly Step[] = [
 
 export function Popover11Example(): React.JSX.Element {
   const [step, setStep] = React.useState(0);
-  const current = STEPS.at(step) ?? STEPS.at(0);
+  const current = itemAt(STEPS, step);
   const back = React.useCallback((): void => {
     setStep((value: number): number => Math.max(value - 1, 0));
   }, []);
@@ -32,8 +32,8 @@ export function Popover11Example(): React.JSX.Element {
   const content = (
     <View className="gap-3">
       <Text className="font-sans text-caption text-muted-foreground">{`Step ${String(step + 1)} of ${String(STEPS.length)}`}</Text>
-      <Text className="font-sans-semibold text-body-lg text-foreground">{current?.title ?? ""}</Text>
-      <Text className="font-sans text-body text-foreground">{current?.text ?? ""}</Text>
+      <Text className="font-sans-semibold text-body-lg text-foreground">{current.title}</Text>
+      <Text className="font-sans text-body text-foreground">{current.text}</Text>
       <View className="flex-row justify-end gap-2">
         <IconButton
           icon={ChevronLeftIcon}

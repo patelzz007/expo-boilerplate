@@ -5,11 +5,13 @@
 
 import type { SortingState } from "@tanstack/react-table";
 
+import { itemAt, type NonEmpty } from "../example-support";
+
 // ── Employees ──────────────────────────────────────────────────────────────
 
 export type EmployeeStatus = "Active" | "Inactive" | "Pending" | "Blocked";
 
-export const EMPLOYEE_STATUSES: readonly EmployeeStatus[] = ["Active", "Inactive", "Pending", "Blocked"];
+export const EMPLOYEE_STATUSES: NonEmpty<EmployeeStatus> = ["Active", "Inactive", "Pending", "Blocked"];
 
 export interface Employee {
   readonly id: string;
@@ -21,7 +23,7 @@ export interface Employee {
   readonly transactions: number;
 }
 
-const FIRST_NAMES: readonly string[] = [
+const FIRST_NAMES: NonEmpty<string> = [
   "Ava",
   "Liam",
   "Noah",
@@ -39,7 +41,7 @@ const FIRST_NAMES: readonly string[] = [
   "Priya",
   "Jonas",
 ];
-const LAST_NAMES: readonly string[] = [
+const LAST_NAMES: NonEmpty<string> = [
   "Patel",
   "Chen",
   "Garcia",
@@ -53,7 +55,7 @@ const LAST_NAMES: readonly string[] = [
   "Rossi",
   "Tan",
 ];
-const ROLES: readonly string[] = ["Engineer", "Designer", "Product manager", "Analyst", "Support lead", "Marketing"];
+const ROLES: NonEmpty<string> = ["Engineer", "Designer", "Product manager", "Analyst", "Support lead", "Marketing"];
 
 /** Steps through the lists so neighbouring rows differ (prime strides). */
 const NAME_STRIDE = 5;
@@ -70,16 +72,21 @@ function cycle(index: number, length: number): number {
   return ((index % length) + length) % length;
 }
 
+/** The item at `index` of a list that repeats: any index, negative ones too, lands on an item. */
+function cyclicItem<T>(items: NonEmpty<T>, index: number): T {
+  return itemAt(items, cycle(index, items.length));
+}
+
 /** The `index`-th generated employee. */
 export function employeeAt(index: number): Employee {
-  const first = FIRST_NAMES.at(cycle(index, FIRST_NAMES.length)) ?? "Ava";
-  const last = LAST_NAMES.at(cycle(index * NAME_STRIDE, LAST_NAMES.length)) ?? "Patel";
+  const first = cyclicItem(FIRST_NAMES, index);
+  const last = cyclicItem(LAST_NAMES, index * NAME_STRIDE);
   return {
     id: `emp-${String(index + 1)}`,
     name: `${first} ${last}`,
     email: `${first.toLowerCase()}.${last.toLowerCase()}@example.com`,
-    role: ROLES.at(cycle(index * ROLE_STRIDE, ROLES.length)) ?? "Engineer",
-    status: EMPLOYEE_STATUSES.at(cycle(index, EMPLOYEE_STATUSES.length)) ?? "Active",
+    role: cyclicItem(ROLES, index * ROLE_STRIDE),
+    status: cyclicItem(EMPLOYEE_STATUSES, index),
     balance: Math.round((BALANCE_FLOOR + ((index * BALANCE_SEED) % BALANCE_RANGE)) * CENTS + index) / CENTS,
     transactions: (index * TRANSACTION_SEED) % TRANSACTION_RANGE,
   };
@@ -138,7 +145,7 @@ export interface Order {
   readonly items: readonly OrderItem[];
 }
 
-const PRODUCTS: readonly { readonly name: string; readonly category: string; readonly price: number }[] = [
+const PRODUCTS: NonEmpty<{ readonly name: string; readonly category: string; readonly price: number }> = [
   { name: "Wireless earbuds", category: "Audio", price: 129 },
   { name: "Mechanical keyboard", category: "Accessories", price: 89.5 },
   { name: "4K monitor", category: "Displays", price: 349 },
@@ -147,7 +154,7 @@ const PRODUCTS: readonly { readonly name: string; readonly category: string; rea
   { name: "Desk lamp", category: "Home office", price: 45 },
   { name: "Webcam", category: "Video", price: 74.9 },
 ];
-const ORDER_STATUSES: readonly OrderStatus[] = ["Paid", "Shipped", "Pending", "Refunded"];
+const ORDER_STATUSES: NonEmpty<OrderStatus> = ["Paid", "Shipped", "Pending", "Refunded"];
 const ORDER_COUNT = 6;
 const ITEMS_BASE = 2;
 const ITEMS_SPREAD = 4;
@@ -160,15 +167,11 @@ export const ORDERS: readonly Order[] = Array.from({ length: ORDER_COUNT }, (_, 
     id: `order-${String(index + 1)}`,
     number: `#${String(ORDER_NUMBER_BASE + index)}`,
     customer,
-    status: ORDER_STATUSES.at(cycle(index, ORDER_STATUSES.length)) ?? "Paid",
+    status: cyclicItem(ORDER_STATUSES, index),
     items: Array.from(
       { length: ITEMS_BASE + cycle(index * ROLE_STRIDE, ITEMS_SPREAD) },
       (_unused, item: number): OrderItem => {
-        const product = PRODUCTS.at(cycle(index + item * NAME_STRIDE, PRODUCTS.length)) ?? {
-          name: "Item",
-          category: "Other",
-          price: 1,
-        };
+        const product = cyclicItem(PRODUCTS, index + item * NAME_STRIDE);
         return {
           id: `order-${String(index + 1)}-item-${String(item + 1)}`,
           product: product.name,
@@ -248,10 +251,11 @@ export function productStatus(stock: number): ProductStatus {
   return stock <= 0 ? "Sold out" : stock < LOW_STOCK ? "Low stock" : "In stock";
 }
 
-const STOCK_LEVELS: readonly number[] = [42, 7, 0, 18, 3, 64, 25];
+/** One stock level per product, in the same order. */
+const STOCK_LEVELS: NonEmpty<number> = [42, 7, 0, 18, 3, 64, 25];
 
 export const PRODUCT_SHEET: readonly Product[] = PRODUCTS.map((product, index: number): Product => {
-  const stock = STOCK_LEVELS.at(index) ?? 0;
+  const stock = cyclicItem(STOCK_LEVELS, index);
   return {
     id: `sku-${String(index + 1)}`,
     sku: `SKU-${String(index + 1).padStart(3, "0")}`,

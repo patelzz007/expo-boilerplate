@@ -77,16 +77,19 @@ function CaseRow({ item }: { readonly item: Case }): React.JSX.Element {
       description={score}
       status="error"
       defaultOpen={item.id === FIRST_FAILURE_ID}>
-      {review === undefined ? null : (
-        <View className="gap-1">
-          {REVIEW_FIELDS.map((field: ReviewField): React.JSX.Element => (
-            <View key={field.key} className="flex-row gap-3">
-              <Text className="w-14 font-sans text-caption text-muted-foreground">{field.label}</Text>
-              <Text className="flex-1 font-sans text-caption text-foreground">{review[field.key]}</Text>
-            </View>
-          ))}
-        </View>
-      )}
+      {/* Its review, once one is written. */}
+      {[review]
+        .filter((written) => written !== undefined)
+        .map((written: CaseReview): React.JSX.Element => (
+          <View key="review" className="gap-1">
+            {REVIEW_FIELDS.map((field: ReviewField): React.JSX.Element => (
+              <View key={field.key} className="flex-row gap-3">
+                <Text className="w-14 font-sans text-caption text-muted-foreground">{field.label}</Text>
+                <Text className="flex-1 font-sans text-caption text-foreground">{written[field.key]}</Text>
+              </View>
+            ))}
+          </View>
+        ))}
     </TraceStep>
   );
 }

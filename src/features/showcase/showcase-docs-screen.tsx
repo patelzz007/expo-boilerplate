@@ -8,12 +8,11 @@ import { Pressable, Text, View } from "react-native";
 
 import { Screen } from "../../components/screen";
 import { FeatureCode } from "./feature-code";
-import { SHOWCASE_API } from "./generated/api";
-import { SHOWCASE_CONTENT } from "./generated/content";
 import type { ApiEntry } from "./showcase-api";
 import { ShowcaseApiReference } from "./showcase-api-reference";
 import type { ShowcaseCatalogItem } from "./showcase-catalog";
 import { API_FENCE, EXAMPLE_FENCE, type ShowcaseContent, type ShowcaseDocsExample } from "./showcase-content";
+import { loadShowcaseApi, loadShowcaseContent } from "./showcase-loaders";
 import { FeatureSetLoading } from "./showcase-loading";
 import { ShowcaseMarkdown, type MarkdownFences } from "./showcase-markdown";
 import { SHOWCASE_ROUTES } from "./showcase-routes";
@@ -22,6 +21,7 @@ import { useLoaded } from "./use-loaded";
 
 /** A component's docs and API reference, loaded together. */
 interface DocsData {
+  /** `null` while the component has no docs written. */
   readonly content: ShowcaseContent | null;
   readonly api: readonly ApiEntry[];
 }
@@ -60,7 +60,7 @@ export interface ShowcaseDocsScreenProps {
 }
 
 /** What the docs' own fenced blocks draw: the API reference, and an example the body names by id. */
-function docsFencesOf(
+export function docsFencesOf(
   slug: string,
   examples: readonly ShowcaseDocsExample[],
   api: readonly ApiEntry[]
@@ -77,6 +77,23 @@ function docsFencesOf(
   };
 }
 
+/** The loaded docs: their Markdown, with the API reference and the examples drawn where the body names them. */
+function DocsBody({
+  slug,
+  content,
+  api,
+}: {
+  readonly slug: string;
+  readonly content: ShowcaseContent;
+  readonly api: readonly ApiEntry[];
+}): React.JSX.Element {
+  const fences = React.useMemo(
+    (): MarkdownFences => docsFencesOf(slug, content.docs.examples, api),
+    [api, content, slug]
+  );
+  return <ShowcaseMarkdown source={content.docs.body} fences={fences} testID="showcase-docs-body" />;
+}
+
 /**
  * One component's docs, like the web's: installation, usage, how it is put
  * together, its guides, the generated API reference, and its accessibility
@@ -86,23 +103,13 @@ export function ShowcaseDocsScreen({ item }: ShowcaseDocsScreenProps): React.JSX
   const router = useRouter();
   const { entry } = item;
   const load = React.useCallback(async (): Promise<DocsData> => {
-    const [content, api] = await Promise.all([
-      SHOWCASE_CONTENT.get(entry.slug)?.() ?? Promise.resolve(null),
-      SHOWCASE_API.get(entry.slug)?.() ?? Promise.resolve([]),
-    ]);
+    const [content, api] = await Promise.all([loadShowcaseContent(entry.slug), loadShowcaseApi(entry.slug)]);
     return { content, api };
   }, [entry.slug]);
   const { state, retry } = useLoaded(load);
   const backToExamples = React.useCallback((): void => {
     router.navigate(SHOWCASE_ROUTES.component(entry.slug));
   }, [entry.slug, router]);
-  const fences = React.useMemo((): MarkdownFences | null => {
-    if (state.status !== "ready" || state.value.content === null) {
-      return null;
-    }
-    const { content, api } = state.value;
-    return docsFencesOf(entry.slug, content.docs.examples, api);
-  }, [entry.slug, state]);
   return (
     <Screen stickyHeader={<ShowcaseSearch />} testID={`showcase-docs-${entry.slug}`}>
       <View className="gap-3 border-b border-border pb-6">
@@ -123,8 +130,8 @@ export function ShowcaseDocsScreen({ item }: ShowcaseDocsScreenProps): React.JSX
       {state.status === "failed" ? (
         <ErrorState message="The docs could not load." retryLabel="Try again" onRetry={retry} />
       ) : null}
-      {state.status === "ready" && state.value.content !== null && fences !== null ? (
-        <ShowcaseMarkdown source={state.value.content.docs.body} fences={fences} testID="showcase-docs-body" />
+      {state.status === "ready" && state.value.content !== null ? (
+        <DocsBody slug={entry.slug} content={state.value.content} api={state.value.api} />
       ) : null}
       {state.status === "ready" && state.value.content === null ? (
         <Text className="font-sans text-body text-muted-foreground">This component has no docs yet.</Text>

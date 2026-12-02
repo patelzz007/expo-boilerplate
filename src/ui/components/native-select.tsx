@@ -96,11 +96,11 @@ export const NativeSelect: NativeSelectComponent = React.memo(
         disabledIndices: options.flatMap((option: NativeSelectOption<string>, index: number): number[] =>
           option.disabled === true ? [index] : []
         ),
+        // The picker reports a position among the options it was given, so the slice holds that one option.
         onPick: (index: number): void => {
-          const option = options.at(index);
-          if (option !== undefined) {
+          options.slice(index, index + 1).forEach((option: NativeSelectOption<string>): void => {
             onChange(option.value);
-          }
+          });
         },
       });
       if (!shown) {
@@ -117,9 +117,6 @@ export const NativeSelect: NativeSelectComponent = React.memo(
       },
       [onChange]
     );
-    const noQuery = React.useCallback((): void => {
-      // The list is short: the kit's sheet shows it without a search.
-    }, []);
     return (
       <>
         <SelectTrigger
@@ -143,8 +140,8 @@ export const NativeSelect: NativeSelectComponent = React.memo(
           value={value}
           onSelect={pick}
           onClose={close}
+          // The list is short: the kit's sheet shows it without a search.
           query=""
-          onQueryChange={noQuery}
           testID={testID === undefined ? undefined : `${testID}-sheet`}
         />
       </>

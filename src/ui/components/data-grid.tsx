@@ -21,7 +21,7 @@ import {
   type TableState,
 } from "@tanstack/react-table";
 import { isNumberPrimitive, isStringPrimitive } from "@/shared";
-import { parseDataGridClipboardText, tileDataGridClipboardBlock } from "@/ui-kit-logic";
+import { isDataTableUtilityColumnId, parseDataGridClipboardText, tileDataGridClipboardBlock } from "@/ui-kit-logic";
 import { cva } from "class-variance-authority";
 import GripVerticalIcon from "lucide-react-native/icons/grip-vertical";
 import * as React from "react";
@@ -44,7 +44,9 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
+import { z } from "zod";
 
+import { itemAt } from "../lib/array";
 import { cn } from "../lib/cn";
 import {
   clampDataGridColumnSize,
@@ -60,6 +62,7 @@ import {
   DEFAULT_DATA_GRID_LABELS,
   isDataGridCellWritable,
   resolveDataGridLayout,
+  spreadDataGridSpareWidth,
   usesDefaultDataGridCell,
   usesDefaultDataGridHeader,
   type DataGridCellsChangeDetails,
@@ -334,7 +337,12 @@ interface GridGeometry<TData extends RowData> {
   readonly total: number;
 }
 
-/** Each drawn column's slot; `meta.autoSize` takes the viewport's spare width under a fixed layout. */
+/**
+ * Each drawn column's slot. The viewport's spare width is shared so the grid always spans it: among the
+ * `meta.autoSize` columns when there are any, else among every unpinned data column (never a utility column), each in
+ * proportion to its own width, so the columns spread out evenly and keep the widths they were given relative to each
+ * other. Pinned columns keep their size.
+ */
 function gridGeometry<TData extends RowData>(
   table: DataGridTableInstance<TData>,
   viewport: number
@@ -345,11 +353,30 @@ function gridGeometry<TData extends RowData>(
   const start = table.getStartVisibleLeafColumns().map(slot("start"));
   const center = table.getCenterVisibleLeafColumns().map(slot("center"));
   const end = table.getEndVisibleLeafColumns().map(slot("end"));
-  const natural = [...start, ...center, ...end].reduce((total: number, entry): number => total + entry.width, 0);
-  const spare = Math.max(0, viewport - natural);
-  const grow = (entry: ColumnSlot<TData>): ColumnSlot<TData> =>
-    entry.column.columnDef.meta?.autoSize === true ? { ...entry, width: entry.width + spare } : entry;
-  const grown = { start: start.map(grow), center: center.map(grow), end: end.map(grow) };
+  const hasAutoSize = [...start, ...center, ...end].some(
+    (entry): boolean => entry.column.columnDef.meta?.autoSize === true
+  );
+  const grows = (entry: ColumnSlot<TData>): boolean =>
+    hasAutoSize
+      ? entry.column.columnDef.meta?.autoSize === true
+      : entry.region === "center" && !isDataTableUtilityColumnId(entry.column.id);
+  const all = [...start, ...center, ...end];
+  const widths = spreadDataGridSpareWidth(
+    all.map((entry) => ({ width: entry.width, grows: grows(entry) })),
+    viewport
+  );
+  // `widths` lines up with `all`, so a region's columns start at the count of the regions before it.
+  const growFrom =
+    (first: number) =>
+    (entry: ColumnSlot<TData>, position: number): ColumnSlot<TData> => ({
+      ...entry,
+      width: itemAt(widths, first + position, entry.width),
+    });
+  const grown = {
+    start: start.map(growFrom(0)),
+    center: center.map(growFrom(start.length)),
+    end: end.map(growFrom(start.length + center.length)),
+  };
   const total = [...grown.start, ...grown.center, ...grown.end].reduce(
     (sum: number, entry): number => sum + entry.width,
     0
@@ -403,7 +430,9 @@ const RESIZE_ACTIONS: readonly { readonly name: string }[] = [{ name: "increment
 
 /** The strip at a header's end: drag it to set the column's width; screen readers step it. */
 function ResizeHandle<TData extends RowData>({ table, column, label }: ResizeHandleProps<TData>): React.JSX.Element {
-  const min = column.columnDef.minSize ?? DEFAULT_MIN_COLUMN_SIZE;
+  // TanStack fills every column's `minSize` (20 when the column sets none); the type keeps it optional, so a caught
+  // schema names the kit's stand-in without a branch a built column can take.
+  const min = z.number().catch(DEFAULT_MIN_COLUMN_SIZE).parse(column.columnDef.minSize);
   // TanStack's own default is "no limit" (the largest safe integer): a phone column stops at the kit's cap instead.
   const max =
     column.columnDef.maxSize === undefined || column.columnDef.maxSize === Number.MAX_SAFE_INTEGER
@@ -581,6 +610,7 @@ interface SelectionHandlers {
 
 interface BodyCellProps<TData extends RowData> {
   readonly row: DataGridRow<TData>;
+  readonly cell: ReturnType<DataGridRow<TData>["getAllCells"]>[number];
   readonly slot: ColumnSlot<TData>;
   readonly layout: DataGridResolvedTableLayout;
   readonly auto: boolean;
@@ -591,6 +621,7 @@ interface BodyCellProps<TData extends RowData> {
 /** One cell: what its column draws; with cell selection, a button that picks it (a long press stretches the pick). */
 function BodyCell<TData extends RowData>({
   row,
+  cell,
   slot,
   layout,
   auto,
@@ -598,11 +629,10 @@ function BodyCell<TData extends RowData>({
   hint,
 }: BodyCellProps<TData>): React.JSX.Element {
   const { column } = slot;
-  const cell = row.getAllCells().find((candidate): boolean => candidate.column.id === column.id);
   const style = React.useMemo(() => slotStyle(slot.width, auto), [auto, slot.width]);
   const align = column.columnDef.meta?.align ?? "start";
-  const selected = selection !== undefined && (cell?.getIsSelected() ?? false);
-  const focused = selection !== undefined && (cell?.getIsFocused() ?? false);
+  const selected = selection !== undefined && cell.getIsSelected();
+  const focused = selection !== undefined && cell.getIsFocused();
   const select = React.useCallback((): void => {
     selection?.onSelect(row.id, column.id);
   }, [column.id, row.id, selection]);
@@ -616,12 +646,9 @@ function BodyCell<TData extends RowData>({
     selected: selected && !focused,
     focused,
   });
-  const content =
-    cell === undefined
-      ? null
-      : usesDefaultDataGridCell(column)
-        ? drawable(dataGridValueText(cell.getValue()), CELL_TEXT)
-        : drawable(flexRender(column.columnDef.cell, cell.getContext()), CELL_TEXT);
+  const content = usesDefaultDataGridCell(column)
+    ? drawable(dataGridValueText(cell.getValue()), CELL_TEXT)
+    : drawable(flexRender(column.columnDef.cell, cell.getContext()), CELL_TEXT);
   if (selection === undefined) {
     return (
       <View style={style} className={className}>
@@ -675,17 +702,23 @@ function GridRow<TData extends RowData>({
   const press = React.useCallback((): void => {
     onRowPress?.(row.original);
   }, [onRowPress, row]);
-  const cellOf = (slot: ColumnSlot<TData>): React.JSX.Element => (
-    <BodyCell
-      key={slot.column.id}
-      row={row}
-      slot={slot}
-      layout={layout}
-      auto={auto}
-      selection={selection}
-      hint={context.labels.extendSelectionHint}
-    />
-  );
+  // Every visible column has a cell in every row, so each slot draws exactly the one cell of its column.
+  const cellOf = (slot: ColumnSlot<TData>): React.JSX.Element[] =>
+    row
+      .getAllCells()
+      .filter((cell): boolean => cell.column.id === slot.column.id)
+      .map((cell): React.JSX.Element => (
+        <BodyCell
+          key={slot.column.id}
+          row={row}
+          cell={cell}
+          slot={slot}
+          layout={layout}
+          auto={auto}
+          selection={selection}
+          hint={context.labels.extendSelectionHint}
+        />
+      ));
   const center = window === undefined ? geometry.center : geometry.center.slice(window.start, window.end + 1);
   const beforeStyle = React.useMemo(() => ({ width: window?.before ?? 0 }), [window?.before]);
   const afterStyle = React.useMemo(() => ({ width: window?.after ?? 0 }), [window?.after]);
@@ -706,15 +739,15 @@ function GridRow<TData extends RowData>({
     <>
       {geometry.start.length === 0 ? null : (
         <Animated.View style={auto ? undefined : pinned.start} className={cn("flex-row bg-background", rowClassName)}>
-          {geometry.start.map(cellOf)}
+          {geometry.start.flatMap(cellOf)}
         </Animated.View>
       )}
-      {window === undefined || window.before === 0 ? null : <View style={beforeStyle} />}
-      {center.map(cellOf)}
-      {window === undefined || window.after === 0 ? null : <View style={afterStyle} />}
+      {window === undefined ? null : <View style={beforeStyle} />}
+      {center.flatMap(cellOf)}
+      {window === undefined ? null : <View style={afterStyle} />}
       {geometry.end.length === 0 ? null : (
         <Animated.View style={auto ? undefined : pinned.end} className={cn("flex-row bg-background", rowClassName)}>
-          {geometry.end.map(cellOf)}
+          {geometry.end.flatMap(cellOf)}
         </Animated.View>
       )}
     </>
@@ -989,7 +1022,7 @@ function PasteButton<TData extends RowData>({
     read()
       .then((text: string): void => {
         const block = parseDataGridClipboardText(text);
-        const [firstLine = []] = block;
+        const firstLine = itemAt(block, 0, []);
         const single = bounds.maxRowIndex === bounds.minRowIndex && bounds.maxColumnIndex === bounds.minColumnIndex;
         const target = single
           ? {
@@ -1246,22 +1279,23 @@ function GridTable<TData extends RowData>({
   const beforeStyle = React.useMemo(() => ({ width: window?.before ?? 0 }), [window?.before]);
   const afterStyle = React.useMemo(() => ({ width: window?.after ?? 0 }), [window?.after]);
   const leafHeaders = table.getLeafHeaders();
-  const headerOf = (slot: ColumnSlot<TData>): React.JSX.Element | null => {
-    const header = leafHeaders.find((candidate): boolean => candidate.column.id === slot.column.id);
-    return header === undefined ? null : (
-      <HeaderCell
-        key={slot.column.id}
-        table={table}
-        header={header}
-        slot={slot}
-        context={context}
-        auto={auto}
-        onDragMove={dragMove}
-        onDragEnd={dragEnd}
-        dragDx={drag?.columnId === slot.column.id ? drag.dx : 0}
-      />
-    );
-  };
+  // Every visible column has a leaf header, so each slot draws exactly the one header of its column.
+  const headerOf = (slot: ColumnSlot<TData>): React.JSX.Element[] =>
+    leafHeaders
+      .filter((header): boolean => header.column.id === slot.column.id)
+      .map((header): React.JSX.Element => (
+        <HeaderCell
+          key={slot.column.id}
+          table={table}
+          header={header}
+          slot={slot}
+          context={context}
+          auto={auto}
+          onDragMove={dragMove}
+          onDragEnd={dragEnd}
+          dragDx={drag?.columnId === slot.column.id ? drag.dx : 0}
+        />
+      ));
   const headerCenter = window === undefined ? geometry.center : geometry.center.slice(window.start, window.end + 1);
   const headerRow = (
     <View className={dataGridHeaderRowVariants({ background: layout.headerBackground, border: layout.headerBorder })}>
@@ -1269,17 +1303,17 @@ function GridTable<TData extends RowData>({
         <Animated.View
           style={auto ? undefined : pinned.start}
           className={cn("flex-row", layout.headerBackground ? "bg-muted" : "bg-background")}>
-          {geometry.start.map(headerOf)}
+          {geometry.start.flatMap(headerOf)}
         </Animated.View>
       )}
-      {window === undefined || window.before === 0 ? null : <View style={beforeStyle} />}
-      {headerCenter.map(headerOf)}
-      {window === undefined || window.after === 0 ? null : <View style={afterStyle} />}
+      {window === undefined ? null : <View style={beforeStyle} />}
+      {headerCenter.flatMap(headerOf)}
+      {window === undefined ? null : <View style={afterStyle} />}
       {geometry.end.length === 0 ? null : (
         <Animated.View
           style={auto ? undefined : pinned.end}
           className={cn("flex-row", layout.headerBackground ? "bg-muted" : "bg-background")}>
-          {geometry.end.map(headerOf)}
+          {geometry.end.flatMap(headerOf)}
         </Animated.View>
       )}
     </View>

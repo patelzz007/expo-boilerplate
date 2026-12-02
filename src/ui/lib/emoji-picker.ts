@@ -192,10 +192,10 @@ function mergeShortcodes(files: readonly object[]): Map<string, string[]> {
    choice cannot reach them. Only a complete 1…5 set of single-tone forms counts. */
 function readSkins(raw: readonly z.output<typeof CompactSkinSchema>[] | undefined): readonly string[] | undefined {
   const skins = TONE_MODIFIERS.map((modifier: string): string | undefined => {
-    const matches = (raw ?? []).filter((skin): boolean => skin?.hexcode.includes(modifier) === true);
-    const only = matches.length === 1 ? (matches.at(0) ?? null) : null;
+    const matches = (raw ?? []).flatMap((skin) => (skin?.hexcode.includes(modifier) === true ? [skin] : []));
+    const [only] = matches.length === 1 ? matches : [];
     const single =
-      only !== null &&
+      only !== undefined &&
       TONE_MODIFIERS.every((other: string): boolean => other === modifier || !only.hexcode.includes(other));
     return single ? only.unicode : undefined;
   });
@@ -312,13 +312,16 @@ const HIRAGANA_TO_KATAKANA_OFFSET = 0x60;
 
 /** Accents drop, and hiragana reads as katakana, so ねこ finds ネコ. */
 export function foldSearchText(text: string): string {
-  return text
-    .normalize("NFKD")
-    .replace(COMBINING_MARKS, "")
-    .toLowerCase()
-    .replace(HIRAGANA, (kana: string): string =>
-      String.fromCharCode((kana.codePointAt(0) ?? 0) + HIRAGANA_TO_KATAKANA_OFFSET)
-    );
+  return (
+    text
+      .normalize("NFKD")
+      .replace(COMBINING_MARKS, "")
+      .toLowerCase()
+      // Each match is one hiragana letter (a single UTF-16 unit), so its char code is its code point.
+      .replace(HIRAGANA, (kana: string): string =>
+        String.fromCharCode(kana.charCodeAt(0) + HIRAGANA_TO_KATAKANA_OFFSET)
+      )
+  );
 }
 
 interface SearchIndex {

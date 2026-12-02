@@ -1,4 +1,10 @@
-import { findKanbanItem, moveKanbanItem, reorderKanbanColumns, type KanbanValue } from "../kanban";
+import {
+  findKanbanDropLocation,
+  findKanbanItem,
+  moveKanbanItem,
+  reorderKanbanColumns,
+  type KanbanValue,
+} from "../kanban";
 
 interface Card {
   readonly id: string;
@@ -31,6 +37,13 @@ describe("Kanban move logic", () => {
     expect(findKanbanItem(BOARD, getCardId, "missing")).toBeUndefined();
   });
 
+  it("lands a drop at a column's end, at an item's place, or nowhere for an unknown id", (): void => {
+    expect(findKanbanDropLocation(BOARD, getCardId, "todo")).toEqual({ container: "todo", index: 2 });
+    expect(findKanbanDropLocation(BOARD, getCardId, "done")).toEqual({ container: "done", index: 0 });
+    expect(findKanbanDropLocation(BOARD, getCardId, "d1")).toEqual({ container: "doing", index: 0 });
+    expect(findKanbanDropLocation(BOARD, getCardId, "missing")).toBeUndefined();
+  });
+
   it("moves an item onto another column's item, taking its place", (): void => {
     const next = moveKanbanItem(BOARD, getCardId, "t1", "d1");
     expect(next === null ? null : idsByColumn(next)).toEqual({ todo: ["t2"], doing: ["t1", "d1"], done: [] });
@@ -60,5 +73,19 @@ describe("Kanban move logic", () => {
     moveKanbanItem(BOARD, getCardId, "t1", "d1");
     reorderKanbanColumns(BOARD, "done", "todo");
     expect(idsByColumn(BOARD)).toEqual(before);
+  });
+
+  it("moves a card dropped on its own column to that column's end", (): void => {
+    const moved = moveKanbanItem(BOARD, getCardId, "t1", "todo");
+
+    expect(moved === null ? null : idsByColumn(moved).todo).toEqual(["t2", "t1"]);
+    expect(moveKanbanItem(BOARD, getCardId, "t2", "todo")).toBeNull();
+  });
+
+  it("moves nothing for an unknown card, an unknown target, or an unknown column", (): void => {
+    expect(moveKanbanItem(BOARD, getCardId, "nope", "doing")).toBeNull();
+    expect(moveKanbanItem(BOARD, getCardId, "t1", "nowhere")).toBeNull();
+    expect(reorderKanbanColumns(BOARD, "nowhere", "todo")).toBeNull();
+    expect(reorderKanbanColumns(BOARD, "todo", "todo")).toBeNull();
   });
 });

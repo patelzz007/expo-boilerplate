@@ -192,7 +192,7 @@ const ItemRow = React.memo(function ItemRow({
       </Pressable>
       {isOpen ? (
         <View className={SUB_MENU_INDENT}>
-          {(item.items ?? []).map((child: SidebarItem): React.JSX.Element => (
+          {item.items.map((child: SidebarItem): React.JSX.Element => (
             <ItemRow
               key={child.key}
               item={child}

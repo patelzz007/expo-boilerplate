@@ -6,7 +6,7 @@ import FolderIcon from "lucide-react-native/icons/folder";
 import * as React from "react";
 import { Text, View } from "react-native";
 
-import { PORTRAITS } from "./table-sample";
+import { portraitOf } from "./table-sample";
 
 type Column = "project" | "status" | "team" | "due";
 
@@ -78,7 +78,7 @@ function Team({ project }: { readonly project: Project }): React.JSX.Element {
         <Avatar
           key={name}
           name={name}
-          imageUrl={PORTRAITS[name] ?? null}
+          imageUrl={portraitOf(name)}
           size="sm"
           className={position === 0 ? "border-2 border-background" : "-ml-2 border-2 border-background"}
         />

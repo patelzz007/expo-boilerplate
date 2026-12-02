@@ -249,13 +249,18 @@ describe("checks made when the menu loads", () => {
 
 describe("enabledDrawerFeatureFlags", () => {
   it("lists the showcase only in a build that carries it, and analytics while its flag is on", () => {
-    expect(enabledDrawerFeatureFlags({ showcase: true, mobileAnalytics: true })).toStrictEqual(["showcase", "mobile-analytics"]);
+    expect(enabledDrawerFeatureFlags({ showcase: true, mobileAnalytics: true })).toStrictEqual([
+      "showcase",
+      "mobile-analytics",
+    ]);
     expect(enabledDrawerFeatureFlags({ showcase: false, mobileAnalytics: false })).toStrictEqual([]);
   });
 
   it("hides the Analytics link while the mobile-analytics flag is off", () => {
     const routesOf = (access: DrawerAccess): readonly string[] =>
-      drawerGroupsFor(access).flatMap((group: DrawerGroup) => destinationsOf(group.nodes).map((screen) => screen.route));
+      drawerGroupsFor(access).flatMap((group: DrawerGroup) =>
+        destinationsOf(group.nodes).map((screen) => screen.route)
+      );
     expect(routesOf(accessWith([]))).toContain("/analytics");
     expect(routesOf(accessWith([], []))).not.toContain("/analytics");
   });

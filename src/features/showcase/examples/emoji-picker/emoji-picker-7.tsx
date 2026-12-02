@@ -16,6 +16,25 @@ function insertSpaced(text: string, emoji: string): string {
   return `${text}${SPACE_BEFORE.test(text) ? " " : ""}${emoji} `;
 }
 
+/** The update just posted, with an Undo that puts it back in the box. */
+function PostedUpdate({
+  text,
+  onUndo,
+}: {
+  readonly text: string;
+  readonly onUndo: (text: string) => void;
+}): React.JSX.Element {
+  const undo = React.useCallback((): void => {
+    onUndo(text);
+  }, [onUndo, text]);
+  return (
+    <View className="flex-row items-center gap-2">
+      <Text className="flex-1 font-sans text-body text-muted-foreground">{`Posted: ${text}`}</Text>
+      <Button label="Undo" variant="link" size="sm" onPress={undo} />
+    </View>
+  );
+}
+
 export function EmojiPicker7Example(): React.JSX.Element {
   const [text, setText] = React.useState("");
   const [posted, setPosted] = React.useState<string | null>(null);
@@ -26,10 +45,10 @@ export function EmojiPicker7Example(): React.JSX.Element {
     setPosted(text.trim());
     setText("");
   }, [text]);
-  const undo = React.useCallback((): void => {
-    setText(posted ?? "");
+  const undo = React.useCallback((restored: string): void => {
+    setText(restored);
     setPosted(null);
-  }, [posted]);
+  }, []);
   return (
     <View className="gap-2">
       <Textarea
@@ -50,12 +69,7 @@ export function EmojiPicker7Example(): React.JSX.Element {
         <View className="flex-1" />
         <Button label="Post" disabled={text.trim().length === 0} onPress={post} />
       </View>
-      {posted === null ? null : (
-        <View className="flex-row items-center gap-2">
-          <Text className="flex-1 font-sans text-body text-muted-foreground">{`Posted: ${posted}`}</Text>
-          <Button label="Undo" variant="link" size="sm" onPress={undo} />
-        </View>
-      )}
+      {posted === null ? null : <PostedUpdate text={posted} onUndo={undo} />}
     </View>
   );
 }

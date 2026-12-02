@@ -12,6 +12,7 @@ import {
   PLATFORM_DISPLAY_REGION,
   type BroadcastReportReason,
   type InAppNotificationResponse,
+  type NotificationAttachmentResponse,
 } from "@/shared";
 import { BottomSheet } from "@/ui/components/bottom-sheet";
 import { Button } from "@/ui/components/button";
@@ -312,20 +313,8 @@ interface OpenedNoticeProps {
 /** The full message of the notice tapped: who sent it and when, its rich body or text, and its link. */
 function OpenedNotice({ notification, onClose }: OpenedNoticeProps): React.JSX.Element {
   const toast = useToast();
-  const router = useRouter();
   const [viewing, setViewing] = React.useState<string | null>(null);
   const attachment = notification?.attachment ?? null;
-  const openAttachment = React.useCallback((): void => {
-    if (attachment === null) {
-      return;
-    }
-    if (isPhotoAttachment(attachment)) {
-      setViewing(attachment.url);
-      return;
-    }
-    onClose();
-    router.push(pdfViewerHref(attachment.url, attachment.name));
-  }, [attachment, onClose, router]);
   const closeViewer = React.useCallback((): void => {
     setViewing(null);
   }, []);
@@ -333,11 +322,6 @@ function OpenedNotice({ notification, onClose }: OpenedNoticeProps): React.JSX.E
   const openLink = React.useCallback((href: string): void => {
     void Linking.openURL(href);
   }, []);
-  const followLink = React.useCallback((): void => {
-    if (link !== null) {
-      void Linking.openURL(link);
-    }
-  }, [link]);
   const copyCode = React.useCallback(
     (code: string): void => {
       void Clipboard.setStringAsync(code).then((): void => {
@@ -366,20 +350,9 @@ function OpenedNotice({ notification, onClose }: OpenedNoticeProps): React.JSX.E
             <RichTextView document={notification.richBody} onOpenLink={openLink} onCopyCode={copyCode} />
           )}
           {attachment === null ? null : (
-            <NotificationAttachmentView
-              attachment={attachment}
-              onPress={openAttachment}
-              testID="notification-message-attachment"
-            />
+            <OpenableAttachment attachment={attachment} onViewPhoto={setViewing} onLeave={onClose} />
           )}
-          {link === null ? null : (
-            <Button
-              label={NOTIFICATIONS_COPY.openLink}
-              icon={ExternalLinkIcon}
-              variant="outline"
-              onPress={followLink}
-            />
-          )}
+          {link === null ? null : <OpenLinkButton href={link} />}
           <ImageViewer
             source={viewing === null ? null : { uri: viewing }}
             description={NOTIFICATIONS_COPY.attachmentDescription(attachment?.name ?? notification.title)}
@@ -389,6 +362,36 @@ function OpenedNotice({ notification, onClose }: OpenedNoticeProps): React.JSX.E
       )}
     </BottomSheet>
   );
+}
+
+interface OpenableAttachmentProps {
+  readonly attachment: NotificationAttachmentResponse;
+  /** Shows a photo over the message, by its address. */
+  readonly onViewPhoto: (url: string) => void;
+  /** Closes the message before a document opens on its own screen. */
+  readonly onLeave: () => void;
+}
+
+/** The message's attachment: a photo opens over it, a document in the reader. */
+function OpenableAttachment({ attachment, onViewPhoto, onLeave }: OpenableAttachmentProps): React.JSX.Element {
+  const router = useRouter();
+  const open = React.useCallback((): void => {
+    if (isPhotoAttachment(attachment)) {
+      onViewPhoto(attachment.url);
+      return;
+    }
+    onLeave();
+    router.push(pdfViewerHref(attachment.url, attachment.name));
+  }, [attachment, onLeave, onViewPhoto, router]);
+  return <NotificationAttachmentView attachment={attachment} onPress={open} testID="notification-message-attachment" />;
+}
+
+/** "Open link": the notice's web address, in the browser. */
+function OpenLinkButton({ href }: { readonly href: string }): React.JSX.Element {
+  const follow = React.useCallback((): void => {
+    void Linking.openURL(href);
+  }, [href]);
+  return <Button label={NOTIFICATIONS_COPY.openLink} icon={ExternalLinkIcon} variant="outline" onPress={follow} />;
 }
 
 /** Four rows of placeholder: the picture, two lines of message and the time. */

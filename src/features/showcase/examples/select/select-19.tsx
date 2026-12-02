@@ -2,6 +2,8 @@ import { Badge, type BadgeTone } from "@/ui/components/badge";
 import { SelectField, type SelectOption } from "@/ui/components/select-field";
 import * as React from "react";
 
+import { lookupOr } from "../example-support";
+
 interface Status {
   readonly value: string;
   readonly label: string;
@@ -16,6 +18,10 @@ const STATUSES: readonly Status[] = [
   { value: "rejected", label: "Rejected", tone: "destructive" },
 ];
 
+const TONE_BY_STATUS: Readonly<Record<string, BadgeTone>> = Object.fromEntries(
+  STATUSES.map((status: Status): [string, BadgeTone] => [status.value, status.tone])
+);
+
 const OPTIONS: readonly SelectOption<string>[] = STATUSES.map((status: Status): SelectOption<string> => ({
   value: status.value,
   label: status.label,
@@ -24,7 +30,7 @@ const OPTIONS: readonly SelectOption<string>[] = STATUSES.map((status: Status): 
 
 /** The field shows the chosen status as its badge. */
 function StatusBadge(option: SelectOption<string>): React.JSX.Element {
-  const tone = STATUSES.find((status: Status): boolean => status.value === option.value)?.tone ?? "neutral";
+  const tone = lookupOr(TONE_BY_STATUS, option.value, "neutral");
   return <Badge label={option.label} tone={tone} variant="outline" />;
 }
 

@@ -232,20 +232,24 @@ export default defineConfig({
     {
       // Colours as data, as above: the colour picker's parser and conversions are tested on the colour values
       // themselves, the diagram's resolver on the literal colours it writes into Pele's SVG, and the signature
-      // pad's SVG export on the stroke colour it is given. In the component showcase: the colour picker's and the
-      // colour field's examples hold the colours a person picks, the signature pad's examples the stroke colour of
-      // the SVG they export, the empty-state drawings' test the values its stylesheet stub resolves, and the
-      // generator (Node) maps the highlighter theme's colours to the code view's roles.
+      // pad's SVG export on the stroke colour it is given (its edge cases too), and the colour field's tests on the
+      // colours a person picks. In the component showcase: the colour picker's and the colour field's examples hold
+      // the colours a person picks (and their test types and reads them), the signature pad's examples the stroke
+      // colour of the SVG they export, the empty-state drawings' test the values its stylesheet stub resolves, and
+      // the generator (Node) maps the highlighter theme's colours to the code view's roles.
       files: [
         "src/ui/lib/__tests__/color.test.ts",
         "src/ui/components/__tests__/color-picker.test.tsx",
+        "src/ui/components/__tests__/color-picker-field.test.tsx",
         "src/ui/lib/__tests__/diagram.test.ts",
         "src/ui/components/__tests__/signature-pad.test.tsx",
+        "src/ui/components/__tests__/signature-pad-edges.test.tsx",
         "src/features/showcase/examples/color-picker/**",
         "src/features/showcase/examples/input/input-28.tsx",
         "src/features/showcase/examples/signature-pad/signature-pad-5.tsx",
         "src/features/showcase/examples/signature-pad/signature-pad-12.tsx",
         "src/features/showcase/__tests__/empty-illustration.test.tsx",
+        "src/features/showcase/__tests__/picker-examples-use.test.tsx",
         "scripts/lib/showcase/code.ts",
         "scripts/lib/showcase/__tests__/showcase.test.ts",
       ],
@@ -253,8 +257,15 @@ export default defineConfig({
     },
     {
       // The token generator's file writer and its checks run on Node (`pnpm run tokens:generate`), not Hermes,
-      // as does the type-scale check, which reads the app's source files (Jest on Node, never in the bundle).
-      files: ["scripts/**", "src/tokens/generator/__tests__/**", "src/ui/lib/__tests__/type-scale.test.ts"],
+      // as does the type-scale check, which reads the app's source files (Jest on Node, never in the bundle), and the
+      // test helpers' checks that read the test files (each shard has its file; every query client is disposed).
+      files: [
+        "scripts/**",
+        "src/tokens/generator/__tests__/**",
+        "src/ui/lib/__tests__/type-scale.test.ts",
+        "test/__tests__/shards.test.ts",
+        "test/__tests__/query-clients.test.ts",
+      ],
       env: { node: true },
       rules: { "eslint/no-restricted-imports": "off" },
     },

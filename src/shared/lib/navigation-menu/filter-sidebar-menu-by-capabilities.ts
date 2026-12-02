@@ -76,7 +76,7 @@ function resolveRequirement(
 
 /**
  * Evaluates a declarative `{ permissions, mode }` requirement with a
- * permission predicate (e.g. `useAuthorization().can`). An empty list is
+ * slug predicate (e.g. `(slug) => abilityAllowsCapability(ability, slug)`). An empty list is
  * satisfied. Shared by the menu filter and the route guard so both agree.
  */
 export function evaluateSidebarAuthorization(

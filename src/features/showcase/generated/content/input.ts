@@ -35,7 +35,7 @@ export const SHOWCASE_COMPONENT_CONTENT: ShowcaseContent = {
     ],
   },
   docs: {
-    body: '## Installation\n\n`Input` ships with the kit in `packages/ui-native/src/components/input.tsx`; there is nothing to install.\n\n```showcase-example\nc-input-2\n```\n\n## Usage\n\n```tsx\nimport { Input } from "@/ui/components/input";\n```\n\n```tsx\n<Input\n  value={email}\n  onChange={setEmail}\n  keyboardType="email-address"\n  autoCapitalize="none"\n  accessibilityLabel="Email"\n/>\n```\n\n## In a field\n\nLabel, hint and error from `Field`.\n\n```showcase-example\nc-input-2\n```\n\n```showcase-example\nc-input-5\n```\n\n## Keyboards\n\nThe keyboard follows the value\'s kind.\n\n```showcase-example\nc-input-8\n```\n\n```showcase-example\nc-input-9\n```\n\n## Looks\n\nFilled, underline and ghost.\n\n```showcase-example\nc-input-26\n```\n\n```showcase-example\nc-input-27\n```\n\n## API Reference\n\n```showcase-api\n\n```\n\n## Accessibility\n\n- The input is named by its field\'s label (or `accessibilityLabel`).\n- Disabled and loading inputs take no typing and are announced so.\n- Autofill hints (`textContentType`, `autoComplete`) let the platform fill passwords and addresses.',
+    body: '## Installation\n\n`Input` ships with the kit in `packages/ui-native/src/components/input.tsx`; there is nothing to install.\n\n```showcase-example\nc-input-2\n```\n\n## Usage\n\n```tsx\nimport { Input } from "@/ui/components/input";\n```\n\n```tsx\n<Input\n  value={email}\n  onChange={setEmail}\n  keyboardType="email-address"\n  autoCapitalize="none"\n  accessibilityLabel="Email"\n/>\n```\n\n## In a field\n\nLabel, hint and error from `Field`.\n\n```showcase-example\nc-input-2\n```\n\n```showcase-example\nc-input-5\n```\n\n### Floating label\n\nWith `labelPlacement="floating"` on the `Field`, the input draws the label inside its own box: it rests there while the field is empty and rises onto the border, a quarter smaller, on focus or once there is a value. The placeholder shows only while the field has focus. `TextField` uses it by default (`labelPlacement="above"` puts the label back over the box).\n\n```showcase-example\nc-input-32\n```\n\n## Keyboards\n\nThe keyboard follows the value\'s kind.\n\n```showcase-example\nc-input-8\n```\n\n```showcase-example\nc-input-9\n```\n\n## Looks\n\nFilled, underline and ghost.\n\n```showcase-example\nc-input-26\n```\n\n```showcase-example\nc-input-27\n```\n\n## API Reference\n\n```showcase-api\n\n```\n\n## Accessibility\n\n- The input is named by its field\'s label (or `accessibilityLabel`).\n- Disabled and loading inputs take no typing and are announced so.\n- Autofill hints (`textContentType`, `autoComplete`) let the platform fill passwords and addresses.',
     examples: [
       {
         id: "c-input-2",
@@ -52,6 +52,14 @@ export const SHOWCASE_COMPONENT_CONTENT: ShowcaseContent = {
         file: "input-5",
         source:
           'import { Field } from "@/ui/components/field";\nimport { Input } from "@/ui/components/input";\nimport * as React from "react";\n\nexport function Input5Example(): React.JSX.Element {\n  const [value, setValue] = React.useState<string>("avery@");\n  return (\n    <Field label="Email" error="Enter a valid email address.">\n      <Input value={value} onChange={setValue} keyboardType="email-address" autoCapitalize="none" />\n    </Field>\n  );\n}\n',
+      },
+      {
+        id: "c-input-32",
+        label: "Floating Label",
+        anchor: "floating-label",
+        file: "input-32",
+        source:
+          'import { Field } from "@/ui/components/field";\nimport { Input } from "@/ui/components/input";\nimport * as React from "react";\nimport { View } from "react-native";\n\nexport function Input32Example(): React.JSX.Element {\n  const [name, setName] = React.useState<string>("");\n  const [company, setCompany] = React.useState<string>("Analytical Engines Ltd");\n  const [email, setEmail] = React.useState<string>("ada@");\n  return (\n    <View className="gap-5">\n      <Field\n        label="Full name"\n        labelPlacement="floating"\n        hint="The label rests in the box, and rises onto the border when you type.">\n        <Input value={name} onChange={setName} placeholder="Ada Lovelace" autoComplete="name" />\n      </Field>\n      <Field label="Company" labelPlacement="floating">\n        <Input value={company} onChange={setCompany} />\n      </Field>\n      <Field label="Email" labelPlacement="floating" error="Enter a valid email address.">\n        <Input value={email} onChange={setEmail} keyboardType="email-address" autoCapitalize="none" />\n      </Field>\n    </View>\n  );\n}\n',
       },
       {
         id: "c-input-8",

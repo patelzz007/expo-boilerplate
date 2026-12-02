@@ -158,6 +158,7 @@ function TraceTitle({
 }
 
 /** The step's glyph, title and description, in a row. */
+// Both callers settle the status first (a line and a step both default it to "done").
 function TraceLineBody({
   title,
   description,
@@ -165,8 +166,8 @@ function TraceLineBody({
   leading,
   trailingIcon,
   trailing,
-  status = "done",
-}: TraceLineContent): React.JSX.Element {
+  status,
+}: TraceLineContent & { readonly status: TraceLineStatus }): React.JSX.Element {
   return (
     <>
       {leading ?? null}

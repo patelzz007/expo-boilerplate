@@ -8,7 +8,8 @@
 
 /*
  * The typefaces (ADR 079): Geist for all text — running text, the UI and headings, which are Geist
- * SemiBold and Bold — Geist Mono for codes, and Bricolage Grotesque for button labels only (`font-button`). One family per weight, because React Native picks a font
+ * SemiBold and Bold — Geist Mono for codes, JetBrains Mono for blocks of source code (`font-code`), and Bricolage
+ * Grotesque for button labels only (`font-button`). One family per weight, because React Native picks a font
  * by family name, not by weight. Each value is ONE family name, exactly as src/lib/fonts.ts (APP_FONTS)
  * registers it; keep the two in step. Text never uses the weight utilities (`font-semibold`).
  * `font-heading` is Geist SemiBold: on the phone, headings are the UI face at heading weight.
@@ -21,4 +22,5 @@
   --font-heading: Geist_600SemiBold;
   --font-button: BricolageGrotesque_600SemiBold;
   --font-mono: GeistMono_400Regular;
+  --font-code: JetBrainsMono_400Regular;
 }

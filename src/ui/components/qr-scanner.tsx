@@ -226,10 +226,8 @@ function useGalleryScan(
   React.useEffect((): void => {
     onScanRef.current = onScan;
   }, [onScan]);
+  // Both buttons that scan are disabled while `busy`, so a scan never starts while another runs.
   const scan = React.useCallback((): void => {
-    if (busy) {
-      return;
-    }
     setBusy(true);
     setMessage(null);
     void scanQrFromGallery(device)
@@ -242,7 +240,7 @@ function useGalleryScan(
       .finally((): void => {
         setBusy(false);
       });
-  }, [busy, device, labels]);
+  }, [device, labels]);
   return { scan, busy, message };
 }
 

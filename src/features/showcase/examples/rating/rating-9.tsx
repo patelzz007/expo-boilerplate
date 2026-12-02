@@ -5,10 +5,10 @@ import { Textarea } from "@/ui/components/textarea";
 import * as React from "react";
 import { Text, View } from "react-native";
 
-import { ignorePress } from "../example-support";
+import { ignorePress, itemAt, type NonEmpty } from "../example-support";
 
 /** What the card says back for each score, 0 to 5. */
-const REPLIES: readonly string[] = [
+const REPLIES: NonEmpty<string> = [
   "Tap a star to rate.",
   "Sorry it went badly.",
   "Sorry it fell short.",
@@ -23,7 +23,7 @@ export function Rating9Example(): React.JSX.Element {
   return (
     <View className="gap-3">
       <Rating value={value} onChange={setValue} size="lg" accessibilityLabel="Your rating" />
-      <Text className="font-sans text-body text-foreground">{REPLIES.at(Math.ceil(value)) ?? ""}</Text>
+      <Text className="font-sans text-body text-foreground">{itemAt(REPLIES, Math.ceil(value))}</Text>
       <Field label="Comment" optional="optional">
         <Textarea value={comment} onChange={setComment} size="sm" />
       </Field>

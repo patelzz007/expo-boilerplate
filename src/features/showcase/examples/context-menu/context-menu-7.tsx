@@ -36,7 +36,9 @@ export function ContextMenu7Example(): React.JSX.Element {
     })),
   ];
   const choose = React.useCallback((value: string): void => {
-    const [kind, name = ""] = value.split(":");
+    // "person:Ava Patel" → the kind before the first colon, the name after it.
+    const [kind, ...rest] = value.split(":");
+    const name = rest.join(":");
     if (kind === "person") {
       setPerson(name);
     } else {

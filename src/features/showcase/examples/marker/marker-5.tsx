@@ -35,7 +35,7 @@ export function Marker5Example(): React.JSX.Element {
           <MarkerIcon>
             <Icon icon={ICONS[change.kind]} size="sm" colorClassName="accent-muted-foreground" />
           </MarkerIcon>
-          <MarkerContent className="font-code flex-1 text-caption">{change.path}</MarkerContent>
+          <MarkerContent className="flex-1 font-code text-caption">{change.path}</MarkerContent>
           <Badge label={change.kind} tone={TONES[change.kind]} variant="light" size="sm" />
           <Text className="font-sans text-caption text-muted-foreground tabular-nums">{change.delta}</Text>
         </Marker>

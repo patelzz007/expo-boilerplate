@@ -151,11 +151,8 @@ function segmentCrumbs<TIcon>(
 ): readonly MenuTrailCrumb<TIcon>[] {
   const segments = segmentsOfPath(pathname);
   const crumbs: MenuTrailCrumb<TIcon>[] = [];
-  for (let index = startIndex; index < segments.length; index += 1) {
-    const segment = segments[index];
-    if (segment === undefined) {
-      continue;
-    }
+  for (const [offset, segment] of segments.slice(startIndex).entries()) {
+    const index = startIndex + offset;
     if (resolvePage === undefined) {
       crumbs.push({ label: labelFromSegment(segment), icon: pageIcon });
       continue;

@@ -33,17 +33,19 @@ export function DataGrid28Example(): React.JSX.Element {
   const [rows, setRows] = React.useState<readonly LogRow[]>(() => feedPage(0, PAGE_SIZE).rows);
   const [cursor, setCursor] = React.useState<number | null>(PAGE_SIZE);
   const [fetching, setFetching] = React.useState(false);
+  // The grid only asks while `hasMore`, so there is always a cursor to fetch from.
   const fetchMore = React.useCallback((): void => {
-    if (cursor === null) {
-      return;
-    }
-    setFetching(true);
-    setTimeout((): void => {
-      const page = feedPage(cursor, PAGE_SIZE);
-      setRows((current) => [...current, ...page.rows]);
-      setCursor(page.next);
-      setFetching(false);
-    }, LATENCY_MS);
+    [cursor]
+      .filter((from): from is number => from !== null)
+      .forEach((from: number): void => {
+        setFetching(true);
+        setTimeout((): void => {
+          const page = feedPage(from, PAGE_SIZE);
+          setRows((current) => [...current, ...page.rows]);
+          setCursor(page.next);
+          setFetching(false);
+        }, LATENCY_MS);
+      });
   }, [cursor]);
   const table = useTable({
     features: dataGridFeatures,
@@ -61,6 +63,7 @@ export function DataGrid28Example(): React.JSX.Element {
           onFetchMore={fetchMore}
           isFetchingMore={fetching}
           hasMore={cursor !== null}
+          testID="feed"
         />
       </DataGridContainer>
     </DataGrid>

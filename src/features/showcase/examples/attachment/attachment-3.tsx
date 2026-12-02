@@ -2,6 +2,7 @@ import { Attachment } from "@/ui/components/attachment";
 import * as React from "react";
 import { ScrollView, Text, View } from "react-native";
 
+import type { NonEmpty } from "../example-support";
 import { SAMPLE_IMAGES } from "./attachment-sample";
 
 interface Shot {
@@ -10,17 +11,17 @@ interface Shot {
   readonly size: string;
 }
 
-const SHOTS: readonly Shot[] = [
+const SHOTS: NonEmpty<Shot> = [
   { name: "brand-gradient.png", uri: SAMPLE_IMAGES.gradient, size: "1600 × 900" },
   { name: "wave-pattern.png", uri: SAMPLE_IMAGES.waves, size: "1200 × 1200" },
   { name: "spectrum-wash.jpg", uri: SAMPLE_IMAGES.fluid, size: "2048 × 1365" },
   { name: "mesh-backdrop.png", uri: SAMPLE_IMAGES.prism, size: "1920 × 1080" },
 ];
+const [FIRST_SHOT] = SHOTS;
 
 // Image cards in a snapping strip: a press marks one as chosen and prints its name and size below.
 export function Attachment3Example(): React.JSX.Element {
-  const [chosen, setChosen] = React.useState(SHOTS.at(0)?.name ?? "");
-  const shot = SHOTS.find((candidate: Shot): boolean => candidate.name === chosen);
+  const [chosen, setChosen] = React.useState<Shot>(FIRST_SHOT);
   return (
     <View className="w-full gap-2">
       <ScrollView
@@ -30,11 +31,11 @@ export function Attachment3Example(): React.JSX.Element {
         showsHorizontalScrollIndicator={false}
         contentContainerClassName="gap-3">
         {SHOTS.map((item: Shot): React.JSX.Element => (
-          <ShotCard key={item.name} shot={item} chosen={item.name === chosen} onChoose={setChosen} />
+          <ShotCard key={item.name} shot={item} chosen={item === chosen} onChoose={setChosen} />
         ))}
       </ScrollView>
       <Text accessibilityLiveRegion="polite" className="font-sans text-label text-muted-foreground">
-        {shot === undefined ? "" : `${shot.name} · ${shot.size}`}
+        {`${chosen.name} · ${chosen.size}`}
       </Text>
     </View>
   );
@@ -47,11 +48,11 @@ function ShotCard({
 }: {
   readonly shot: Shot;
   readonly chosen: boolean;
-  readonly onChoose: (name: string) => void;
+  readonly onChoose: (shot: Shot) => void;
 }): React.JSX.Element {
   const choose = React.useCallback((): void => {
-    onChoose(shot.name);
-  }, [onChoose, shot.name]);
+    onChoose(shot);
+  }, [onChoose, shot]);
   return (
     <Attachment
       name={shot.name}

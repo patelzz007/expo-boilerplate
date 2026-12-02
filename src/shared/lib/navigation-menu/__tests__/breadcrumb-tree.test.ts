@@ -1,6 +1,7 @@
 import {
   findDeepestNavMatch,
   GROUPING_NODE_URL,
+  isPathAncestor,
   longestSharedPrefix,
   replaceLastTrailItem,
   segmentsOfPath,
@@ -76,6 +77,16 @@ describe("breadcrumb-tree", () => {
       "Users",
       "Named",
     ]);
+    // An empty trail: the replacement becomes the only item, and an update has nothing to change.
+    expect(replaceLastTrailItem([], "Only")).toEqual(["Only"]);
+    const empty: readonly string[] = [];
+    expect(updateLastTrailItem(empty, (last) => `${last}!`)).toBe(empty);
+  });
+
+  it("isPathAncestor counts the menu URL itself and deeper pages, not a sibling sharing its prefix", () => {
+    expect(isPathAncestor("/users", "/users")).toBe(true);
+    expect(isPathAncestor("/users", "/users/1")).toBe(true);
+    expect(isPathAncestor("/users", "/users-archive")).toBe(false);
   });
 
   it("segmentsOfPath strips empty segments", () => {

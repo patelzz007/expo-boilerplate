@@ -22,25 +22,30 @@ function Navigator(): React.JSX.Element {
     TURNS.findIndex((turn): boolean => turn.id === currentAnchorId)
   );
   const turn = TURNS.at(position);
+  // The turns around this one; none past either end (`.at(-1)` would wrap to the last, so the earlier ones are sliced off first).
+  const previousTurn = TURNS.slice(0, position).at(-1);
+  const nextTurn = TURNS.at(position + 1);
   const previous = React.useCallback((): void => {
-    const target = TURNS.at(position - 1);
-    if (target !== undefined) {
-      scrollToMessage(target.id);
-    }
-  }, [position, scrollToMessage]);
+    [previousTurn]
+      .filter((target) => target !== undefined)
+      .forEach((target): void => {
+        scrollToMessage(target.id);
+      });
+  }, [previousTurn, scrollToMessage]);
   const next = React.useCallback((): void => {
-    const target = TURNS.at(position + 1);
-    if (target !== undefined) {
-      scrollToMessage(target.id);
-    }
-  }, [position, scrollToMessage]);
+    [nextTurn]
+      .filter((target) => target !== undefined)
+      .forEach((target): void => {
+        scrollToMessage(target.id);
+      });
+  }, [nextTurn, scrollToMessage]);
   return (
     <View className="flex-row items-center gap-2 rounded-lg border border-border px-2 py-1">
       <IconButton
         icon={ChevronUpIcon}
         label="Previous question"
         onPress={previous}
-        disabled={position === 0}
+        disabled={previousTurn === undefined}
         variant="ghost"
         size="sm"
       />
@@ -54,7 +59,7 @@ function Navigator(): React.JSX.Element {
         icon={ChevronDownIcon}
         label="Next question"
         onPress={next}
-        disabled={position === TURNS.length - 1}
+        disabled={nextTurn === undefined}
         variant="ghost"
         size="sm"
       />

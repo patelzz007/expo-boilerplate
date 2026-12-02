@@ -59,6 +59,7 @@ describe("formatDateSelectorValue", () => {
       )
     ).toBe("2020 – 2022");
     expect(formatDateSelectorValue({ period: "month", operator: "is" }, NAMES)).toBe("");
+    expect(formatDateSelectorValue({ period: "day", operator: "is" }, NAMES)).toBe("");
     expect(formatSelectorDay("2026-03-04", "dd.MM.yyyy")).toBe("04.03.2026");
     expect(formatSelectorDay("2026-03-04", "yyyy-MM-dd")).toBe("2026-03-04");
   });

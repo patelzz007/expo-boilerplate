@@ -67,6 +67,7 @@ import Svg, { Path } from "react-native-svg";
 import { useCSSVariable } from "uniwind";
 import { z } from "zod";
 
+import { itemAt } from "../lib/array";
 import { cn } from "../lib/cn";
 import {
   DEFAULT_GANTT_LABELS,
@@ -75,6 +76,7 @@ import {
   ganttStepMinutes,
   ganttToneClass,
   stepGanttEvent,
+  type GanttSiblingPosition,
   type GanttStepKind,
   type NativeGanttLabels,
   type NativeGanttLabelSet,
@@ -88,6 +90,11 @@ const REM = 16;
 
 /** Rows tall enough for a thumb: 28 pt bars, 44 pt at least per row. */
 const GEOMETRY: RowGeometry = { laneHeightRem: 1.75, laneGapRem: 0.25, rowPaddingRem: 0.5, minRowRem: 2.75 };
+// The timeline layout gives every row its bars and every placed segment its minutes and lane; the shared segment type
+// keeps those optional only for the calendars that reuse it. Reading them through a caught schema names the stand-in
+// without a branch no laid-out row or segment can take.
+const SEGMENT_OFFSET = z.number().catch(0);
+const ROW_HEIGHT_REM = z.number().catch(GEOMETRY.minRowRem);
 /** The day scale's unit, in minutes: an hour. */
 const DAY_SCALE_INTERVAL = 60;
 /** A bar shorter than this many points prints its title after itself. */
@@ -219,9 +226,9 @@ interface BarProps {
   readonly showTitleInside: boolean;
   readonly labels: NativeGanttLabelSet;
   readonly pointsPerMinute: number;
-  readonly onSelect: (eventId: string) => void;
+  readonly onSelect: (event: GanttEvent) => void;
   readonly onStep: (eventId: string, kind: GanttStepKind, steps: number, source: GanttUpdateSource) => void;
-  readonly onDragMinutes: (eventId: string, minutes: number) => void;
+  readonly onDragMinutes: (event: GanttEvent, minutes: number) => void;
 }
 
 const BAR_ACTIONS = ["earlier", "later", "shorter", "longer"];
@@ -259,16 +266,16 @@ const Bar = React.memo(function Bar({
         onPanResponderRelease: (_, gesture): void => {
           setDragX(0);
           if (Math.abs(gesture.dx) <= DRAG_SLOP) {
-            onSelect(event.id);
+            onSelect(event);
           } else if (draggable) {
-            onDragMinutes(event.id, gesture.dx / pointsPerMinute);
+            onDragMinutes(event, gesture.dx / pointsPerMinute);
           }
         },
         onPanResponderTerminate: (): void => {
           setDragX(0);
         },
       }),
-    [draggable, event.id, onDragMinutes, onSelect, pointsPerMinute]
+    [draggable, event, onDragMinutes, onSelect, pointsPerMinute]
   );
   const actions = React.useMemo(
     () => [
@@ -287,7 +294,7 @@ const Bar = React.memo(function Bar({
   const handleAction = React.useCallback(
     (action: AccessibilityActionEvent): void => {
       if (action.nativeEvent.actionName === "activate") {
-        onSelect(event.id);
+        onSelect(event);
         return;
       }
       const name = BAR_ACTIONS.find((candidate): boolean => candidate === action.nativeEvent.actionName);
@@ -297,7 +304,7 @@ const Bar = React.memo(function Bar({
       const kind: GanttStepKind = name === "earlier" || name === "later" ? "move" : "end";
       onStep(event.id, kind, name === "earlier" || name === "shorter" ? -1 : 1, "keyboard");
     },
-    [event.id, onSelect, onStep]
+    [event, onSelect, onStep]
   );
   const dragStyle = React.useMemo((): ViewStyle => ({ ...style, transform: [{ translateX: dragX }] }), [dragX, style]);
   const milestone = event.start.getTime() === event.end.getTime();
@@ -353,8 +360,8 @@ interface RowLabelProps {
   readonly heightStyle: ViewStyle;
   readonly content: React.ReactNode;
   readonly onToggle: (id: string) => void;
-  readonly reorderable: boolean;
-  readonly onReorder: (id: string, by: -1 | 1) => void;
+  /** Moves the row among its siblings; left out, the row offers no reorder menu. */
+  readonly onReorder: ((resource: GanttResource, by: -1 | 1) => void) | undefined;
   readonly labels: NativeGanttLabelSet;
 }
 
@@ -364,7 +371,6 @@ const RowLabel = React.memo(function RowLabel({
   heightStyle,
   content,
   onToggle,
-  reorderable,
   onReorder,
   labels,
 }: RowLabelProps): React.JSX.Element {
@@ -381,9 +387,9 @@ const RowLabel = React.memo(function RowLabel({
   );
   const handleReorder = React.useCallback(
     (direction: "up" | "down"): void => {
-      onReorder(resource.id, direction === "up" ? -1 : 1);
+      onReorder?.(resource, direction === "up" ? -1 : 1);
     },
-    [onReorder, resource.id]
+    [onReorder, resource]
   );
   const indent = React.useMemo((): ViewStyle => ({ paddingLeft: depth * REM }), [depth]);
   return (
@@ -400,7 +406,7 @@ const RowLabel = React.memo(function RowLabel({
         ) : null}
         <View className="min-w-0 flex-1">{content}</View>
       </View>
-      {reorderable ? (
+      {onReorder === undefined ? null : (
         <DropdownMenu
           label={`${labels.reorder} ${resource.title}`}
           title={resource.title}
@@ -411,7 +417,7 @@ const RowLabel = React.memo(function RowLabel({
           size="icon"
           hideChevron
         />
-      ) : null}
+      )}
     </View>
   );
 });
@@ -494,7 +500,8 @@ export const Gantt = React.memo(
     );
     const totalWeight = axis.units.reduce((sum, unit): number => sum + unit.weight, 0);
     const trackWidth = totalWeight * axis.unitWidthRem * REM;
-    const pointsPerMinute = totalMin > 0 ? trackWidth / totalMin : 0;
+    // Every scale's visible range spans at least a day, so it always has minutes to divide by.
+    const pointsPerMinute = trackWidth / totalMin;
     const rows = React.useMemo(() => buildTimelineRows(resources, collapsed), [collapsed, resources]);
     const occurrences = React.useMemo(
       () => buildEventIndex(events, range, { timeZone }).occurrences,
@@ -535,7 +542,7 @@ export const Gantt = React.memo(
       ]
     );
     const rowHeightsRem = React.useMemo(
-      (): number[] => rows.map((row): number => barsResult.bars.get(row.resource.id)?.heightRem ?? GEOMETRY.minRowRem),
+      (): number[] => rows.map((row): number => ROW_HEIGHT_REM.parse(barsResult.bars.get(row.resource.id)?.heightRem)),
       [barsResult.bars, rows]
     );
     const rowHeights = rowHeightsRem.map((height): number => height * REM);
@@ -543,7 +550,7 @@ export const Gantt = React.memo(
       (): number[] => computeRowOffsets(rowHeightsRem).map((offset): number => offset * REM),
       [rowHeightsRem]
     );
-    const rowsHeight = rowOffsets.at(-1) ?? 0;
+    const rowsHeight = itemAt(rowOffsets, -1, 0);
     const edges = React.useMemo(
       () =>
         dependencies
@@ -556,11 +563,6 @@ export const Gantt = React.memo(
             }).edges
           : [],
       [barsResult.bars, dependencies, range, rows, trackWidth]
-    );
-    const rowTitles = React.useMemo(
-      (): ReadonlyMap<string, string> =>
-        new Map(rows.map((row): [string, string] => [row.resource.id, row.resource.title])),
-      [rows]
     );
     const selectedEvent = selectedId === null ? undefined : events.find((event): boolean => event.id === selectedId);
 
@@ -621,24 +623,19 @@ export const Gantt = React.memo(
       [commit, events, scale, timeZone]
     );
     const dragMinutes = React.useCallback(
-      (eventId: string, minutes: number): void => {
-        const event = events.find((candidate): boolean => candidate.id === eventId);
-        if (event === undefined) {
-          return;
-        }
-        step(eventId, "move", Math.round(minutes / ganttStepMinutes(event, scale)), "drag");
+      // The dragged bar hands over the event it draws, so the step size needs no lookup.
+      (event: GanttEvent, minutes: number): void => {
+        step(event.id, "move", Math.round(minutes / ganttStepMinutes(event, scale)), "drag");
       },
-      [events, scale, step]
+      [scale, step]
     );
     const select = React.useCallback(
-      (eventId: string): void => {
-        setSelectedId((current): string | null => (current === eventId ? null : eventId));
-        const event = events.find((candidate): boolean => candidate.id === eventId);
-        if (event !== undefined) {
-          onEventPress?.(event);
-        }
+      // The pressed bar hands over the event it draws.
+      (event: GanttEvent): void => {
+        setSelectedId((current): string | null => (current === event.id ? null : event.id));
+        onEventPress?.(event);
       },
-      [events, onEventPress]
+      [onEventPress]
     );
     const clearSelection = React.useCallback((): void => {
       setSelectedId(null);
@@ -652,25 +649,39 @@ export const Gantt = React.memo(
         return next;
       });
     }, []);
-    const reorder = React.useCallback(
-      (id: string, by: -1 | 1): void => {
-        const position = ganttSiblingPosition(resources, id);
-        if (position === null || onResourceReorder === undefined) {
-          return;
-        }
-        const index = position.index + by;
-        if (index < 0 || index >= position.count) {
-          return;
-        }
-        const next = reorderResources(resources, id, position.parentId, index);
-        if (next === null) {
-          return;
-        }
-        if (onResourceReorder({ resourceId: id, parentId: position.parentId, index, resources: next }) !== false) {
-          AccessibilityInfo.announceForAccessibility(copy.labels.announceReorder(rowTitles.get(id) ?? id));
-        }
-      },
-      [copy.labels, onResourceReorder, resources, rowTitles]
+    // Reordering is on only with a listener. The menu shows on a row of `resources`, so the row always has a place
+    // among its siblings and a move within them always yields a tree; only a move past either end is dropped.
+    const reorder = React.useMemo(
+      (): ((resource: GanttResource, by: -1 | 1) => void) | undefined =>
+        onResourceReorder === undefined
+          ? undefined
+          : (resource: GanttResource, by: -1 | 1): void => {
+              [ganttSiblingPosition(resources, resource.id)]
+                .filter((position): position is GanttSiblingPosition => position !== null)
+                .map((position): GanttSiblingPosition => ({
+                  parentId: position.parentId,
+                  index: position.index + by,
+                  count: position.count,
+                }))
+                .filter((move): boolean => move.index >= 0 && move.index < move.count)
+                .forEach((move): void => {
+                  [reorderResources(resources, resource.id, move.parentId, move.index)]
+                    .filter((next): next is GanttResource[] => next !== null)
+                    .filter(
+                      (next): boolean =>
+                        onResourceReorder({
+                          resourceId: resource.id,
+                          parentId: move.parentId,
+                          index: move.index,
+                          resources: next,
+                        }) !== false
+                    )
+                    .forEach((): void => {
+                      AccessibilityInfo.announceForAccessibility(copy.labels.announceReorder(resource.title));
+                    });
+                });
+            },
+      [copy.labels, onResourceReorder, resources]
     );
 
     // ── Navigation ──
@@ -745,7 +756,7 @@ export const Gantt = React.memo(
       };
     }, [nowMs, range, showToday, trackWidth]);
     const xOf = React.useCallback(
-      (minutes: number | undefined): number => (minutes ?? 0) * pointsPerMinute,
+      (minutes: number | undefined): number => SEGMENT_OFFSET.parse(minutes) * pointsPerMinute,
       [pointsPerMinute]
     );
     const timeLabelOf = React.useCallback(
@@ -754,11 +765,14 @@ export const Gantt = React.memo(
       [copy.formats, copy.labels.rangeSeparator, timeZone]
     );
 
-    const rowViews = rows.map((row, index): React.JSX.Element => {
-      const rowTop = rowOffsets.at(index) ?? 0;
-      const height = rowHeights.at(index) ?? GEOMETRY.minRowRem * REM;
-      const bars: TimelineRowBars | undefined = barsResult.bars.get(row.resource.id);
-      return (
+    // The layout lays out bars for every row it is given, so each row draws with its own.
+    const rowViews = rows.flatMap((row, index): React.JSX.Element[] => {
+      const rowTop = itemAt(rowOffsets, index, 0);
+      const height = itemAt(rowHeights, index, GEOMETRY.minRowRem * REM);
+      const laidOut = [barsResult.bars.get(row.resource.id)].filter(
+        (bars): bars is TimelineRowBars => bars !== undefined
+      );
+      return laidOut.map((bars): React.JSX.Element => (
         <TrackRow
           key={row.resource.id}
           top={rowTop}
@@ -775,7 +789,7 @@ export const Gantt = React.memo(
           onStep={step}
           onDragMinutes={dragMinutes}
         />
-      );
+      ));
     });
 
     return (
@@ -831,7 +845,7 @@ export const Gantt = React.memo(
               <RowLabel
                 key={row.resource.id}
                 row={row}
-                heightStyle={heightStyleOf(rowHeights.at(index) ?? GEOMETRY.minRowRem * REM)}
+                heightStyle={heightStyleOf(itemAt(rowHeights, index, GEOMETRY.minRowRem * REM))}
                 content={
                   renderResource?.(row.resource, row.depth) ?? (
                     <Text
@@ -842,7 +856,6 @@ export const Gantt = React.memo(
                   )
                 }
                 onToggle={toggleRow}
-                reorderable={onResourceReorder !== undefined}
                 onReorder={reorder}
                 labels={labels}
               />
@@ -935,7 +948,7 @@ function heightStyleOf(height: number): ViewStyle {
 interface TrackRowProps {
   readonly top: number;
   readonly height: number;
-  readonly bars: TimelineRowBars | undefined;
+  readonly bars: TimelineRowBars;
   readonly xOf: (minutes: number | undefined) => number;
   readonly rowTitle: string;
   readonly selectedId: string | null;
@@ -943,9 +956,9 @@ interface TrackRowProps {
   readonly pointsPerMinute: number;
   readonly timeLabelOf: (event: GanttEvent) => string;
   readonly formatAria: ReturnType<typeof mergeGanttI18n>["functions"]["formatEventAriaLabel"];
-  readonly onSelect: (eventId: string) => void;
+  readonly onSelect: (event: GanttEvent) => void;
   readonly onStep: (eventId: string, kind: GanttStepKind, steps: number, source: GanttUpdateSource) => void;
-  readonly onDragMinutes: (eventId: string, minutes: number) => void;
+  readonly onDragMinutes: (event: GanttEvent, minutes: number) => void;
 }
 
 /** One row of the timeline: its planned bands, its rollup, and its bars in their lanes. */
@@ -966,23 +979,23 @@ function TrackRow({
 }: TrackRowProps): React.JSX.Element {
   const rowStyle: ViewStyle = { position: "absolute", left: 0, right: 0, top, height };
   const laneTop = (lane: number): number =>
-    ((bars?.laneOffsetRem ?? GEOMETRY.rowPaddingRem) + lane * (GEOMETRY.laneHeightRem + GEOMETRY.laneGapRem)) * REM;
+    (bars.laneOffsetRem + lane * (GEOMETRY.laneHeightRem + GEOMETRY.laneGapRem)) * REM;
   const laneHeight = GEOMETRY.laneHeightRem * REM;
   return (
     <View style={rowStyle} className="border-b border-border">
-      {bars?.rowBaseline === null || bars?.rowBaseline === undefined ? null : (
+      {bars.rowBaseline === null ? null : (
         <View
           style={bandStyle(xOf(bars.rowBaseline.startMin), xOf(bars.rowBaseline.endMin), 0, height)}
           className="absolute bg-muted-foreground/10"
         />
       )}
-      {bars?.summary === null || bars?.summary === undefined ? null : (
+      {bars.summary === null ? null : (
         <View
           style={bandStyle(xOf(bars.summary.from), xOf(bars.summary.to), (height - SUMMARY_HEIGHT) / 2, SUMMARY_HEIGHT)}
           className="absolute rounded-full bg-foreground/70"
         />
       )}
-      {(bars?.baselines ?? []).map((baseline): React.JSX.Element => (
+      {bars.baselines.map((baseline): React.JSX.Element => (
         <View
           key={`plan-${baseline.event.id}`}
           style={bandStyle(
@@ -997,19 +1010,15 @@ function TrackRow({
           )}
         />
       ))}
-      {(bars?.segments ?? []).map((segment): React.JSX.Element => {
+      {bars.segments.map((segment): React.JSX.Element => {
         const event = segment.occurrence.event;
         const left = xOf(segment.startMin);
         const width = Math.max(xOf(segment.endMin) - left, 0);
         const milestone = event.start.getTime() === event.end.getTime();
+        const top = laneTop(SEGMENT_OFFSET.parse(segment.column));
         const style: ViewStyle = milestone
-          ? {
-              left: left - MILESTONE_SIZE,
-              top: laneTop(segment.column ?? 0),
-              width: MILESTONE_SIZE * 2,
-              height: laneHeight,
-            }
-          : { left, top: laneTop(segment.column ?? 0), width, height: laneHeight };
+          ? { left: left - MILESTONE_SIZE, top, width: MILESTONE_SIZE * 2, height: laneHeight }
+          : { left, top, width, height: laneHeight };
         const showTitleInside = width >= LABEL_INSIDE_MIN;
         const dimmed = selectedId === null ? false : selectedId !== event.id;
         const editable = event.readOnly === true || event.draggable === false ? false : !segment.occurrence.isRecurring;
@@ -1032,11 +1041,7 @@ function TrackRow({
             {showTitleInside ? null : (
               <Text
                 numberOfLines={1}
-                style={afterStyle(
-                  left + Math.max(width, milestone ? MILESTONE_SIZE : 0),
-                  laneTop(segment.column ?? 0),
-                  laneHeight
-                )}
+                style={afterStyle(left + Math.max(width, milestone ? MILESTONE_SIZE : 0), top, laneHeight)}
                 className="absolute font-sans text-caption text-foreground">
                 {event.title}
               </Text>

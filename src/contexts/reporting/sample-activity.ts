@@ -206,16 +206,23 @@ export function sampleDay(startMs: number): SampleDay {
   const drafts = [
     ...Array<number>(bandOf(random(), weekend ? SAMPLE_BEHAVIOUR.weekendVisitOdds : SAMPLE_BEHAVIOUR.visitOdds)).keys(),
   ].map((): VisitDraft => sampleVisitDraft(random));
-  const claimed = drafts.map((): boolean => random() < SAMPLE_BEHAVIOUR.claimOdds);
-  const redeemed = claimed.map((isClaimed: boolean): boolean => isClaimed && random() < SAMPLE_BEHAVIOUR.redeemOdds);
+  // Every claim is drawn before any redemption, so a day's numbers stay what they have always been.
+  const claimed = drafts.map((draft: VisitDraft): VisitDraft & { readonly claimed: boolean } => ({
+    ...draft,
+    claimed: random() < SAMPLE_BEHAVIOUR.claimOdds,
+  }));
+  const settled = claimed.map(
+    (draft: VisitDraft & { readonly claimed: boolean }): Omit<SampleVisit, "minuteOfDay"> => ({
+      ...draft,
+      redeemed: draft.claimed && random() < SAMPLE_BEHAVIOUR.redeemOdds,
+    })
+  );
   const referralsSent = random() < SAMPLE_BEHAVIOUR.referralOdds ? 1 : 0;
   const referralsCredited = referralsSent > 0 && random() < SAMPLE_BEHAVIOUR.creditOdds ? 1 : 0;
-  const visits = drafts
-    .map((draft: VisitDraft, index: number): SampleVisit => ({
+  const visits = settled
+    .map((draft: Omit<SampleVisit, "minuteOfDay">): SampleVisit => ({
       ...draft,
       minuteOfDay: sampleMinuteOfDay(timing, weekend),
-      claimed: claimed.at(index) ?? false,
-      redeemed: redeemed.at(index) ?? false,
     }))
     .sort((left: SampleVisit, right: SampleVisit): number => left.minuteOfDay - right.minuteOfDay);
   return {

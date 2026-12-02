@@ -510,7 +510,7 @@ export const ColorPickerInput = React.memo(
             autoCorrect={false}
             accessibilityLabel={accessibilityLabel}
             testID={testID}
-            className="font-code flex-1 text-body text-foreground"
+            className="flex-1 font-code text-body text-foreground"
           />
         </View>
       </View>
@@ -632,7 +632,7 @@ export const ColorPickerField = React.memo(
             className
           )}>
           <ColorPickerSwatch color={value} size={compact ? "sm" : "md"} />
-          {compact ? null : <Text className="font-code flex-1 text-body-lg text-foreground">{written}</Text>}
+          {compact ? null : <Text className="flex-1 font-code text-body-lg text-foreground">{written}</Text>}
         </Pressable>
         <BottomSheet
           visible={open}

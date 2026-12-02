@@ -97,8 +97,6 @@ function placeOn(
         top: alongOf(anchor.y, anchor.height, panel.height, align),
         left: anchor.x + anchor.width + POPOVER_GAP,
       };
-    default:
-      return assertNeverSide(side);
   }
 }
 
@@ -132,10 +130,6 @@ export function popoverPlacementOf(
     left: clamp(place.left, POPOVER_EDGE, screen.width - POPOVER_EDGE - panel.width),
     side: useFlip ? OPPOSITE[side] : side,
   };
-}
-
-function assertNeverSide(value: never): never {
-  throw new Error(`Unhandled popover side: ${String(value)}`);
 }
 
 /** What a trigger takes from the popover that it opens. */

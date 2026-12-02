@@ -28,7 +28,13 @@ export interface AppTab {
 
 export const APP_TABS: readonly AppTab[] = [
   { name: "(home)", title: "Home", icon: HouseIcon, route: ROUTES.home },
-  { name: "analytics", title: "Analytics", icon: ChartColumnIcon, route: ROUTES.analytics, featureFlag: MOBILE_ANALYTICS_FEATURE },
+  {
+    name: "analytics",
+    title: "Analytics",
+    icon: ChartColumnIcon,
+    route: ROUTES.analytics,
+    featureFlag: MOBILE_ANALYTICS_FEATURE,
+  },
   { name: "search", title: "Search", icon: SearchIcon, route: ROUTES.search },
   { name: "profile", title: "Profile", icon: UserIcon, route: ROUTES.profile },
   { name: "settings", title: "Settings", icon: SettingsIcon, route: ROUTES.settings },

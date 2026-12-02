@@ -35,6 +35,7 @@ import {
   type ChartCurve,
   type ChartPoint,
 } from "../lib/chart";
+import { itemAt } from "../lib/array";
 import { cn } from "../lib/cn";
 
 // ── Colours and fills ─────────────────────────────────────────────────────
@@ -256,6 +257,15 @@ export interface ChartSeries {
 export interface ChartDatum {
   readonly label: string;
   readonly values: Readonly<Record<string, number>>;
+}
+
+/** The label of the datum at `index` (a point drawn from that datum), or `fallback` past the end. */
+function labelAt(data: readonly { readonly label: string }[], index: number, fallback: string): string {
+  return itemAt(
+    data.map((datum): string => datum.label),
+    index,
+    fallback
+  );
 }
 
 type ValueFormatter = (value: number) => string;
@@ -699,56 +709,59 @@ export const BarChart = React.memo(
     const bars =
       palette === null || plotWidth <= 0 || plotHeight <= 0
         ? null
-        : data.flatMap((datum, index): React.JSX.Element[] => {
-            const band = bands.at(index);
-            if (band === undefined) {
-              return [];
-            }
-            const isSelected = selected === index;
-            const slot =
-              shape === "thin" && isSelected
-                ? (chartBands(data.length, bandLength, THIN_SELECTED_GAP).at(index) ?? band)
-                : band;
-            const thickness = (slot.size - GROUP_GAP * (series.length - 1)) / series.length;
-            const opacity = selected === null || isSelected ? 1 : DIMMED;
-            return series.map((entry, position): React.JSX.Element => {
-              const length = (valueOf(datum, entry.key) / scale.top) * valueLength;
-              const offset = slot.start + position * (thickness + GROUP_GAP);
-              const color = palette.series[entry.color];
-              const fill = fillValue(entry.fill, chartId, entry.key, color);
-              const key = `${String(index)}-${entry.key}`;
-              if (vertical && (shape === "block" || shape === "isometric")) {
+        : // `bands` holds one band per datum, so each datum draws in the band at its own position.
+          data.flatMap((datum, index): React.JSX.Element[] =>
+            bands.slice(index, index + 1).flatMap((band): React.JSX.Element[] => {
+              const isSelected = selected === index;
+              const slot =
+                shape === "thin" && isSelected
+                  ? itemAt(chartBands(data.length, bandLength, THIN_SELECTED_GAP), index, band)
+                  : band;
+              const thickness = (slot.size - GROUP_GAP * (series.length - 1)) / series.length;
+              const opacity = selected === null || isSelected ? 1 : DIMMED;
+              return series.map((entry, position): React.JSX.Element => {
+                const length = (valueOf(datum, entry.key) / scale.top) * valueLength;
+                const offset = slot.start + position * (thickness + GROUP_GAP);
+                const color = palette.series[entry.color];
+                const fill = fillValue(entry.fill, chartId, entry.key, color);
+                const key = `${String(index)}-${entry.key}`;
+                if (vertical && (shape === "block" || shape === "isometric")) {
+                  return (
+                    <BlockBar
+                      key={key}
+                      x={offset}
+                      y={plotHeight - length}
+                      width={thickness * (1 - BLOCK_DEPTH)}
+                      height={length}
+                      fill={fill}
+                      color={color}
+                      shaded={shape === "block"}
+                      opacity={opacity}
+                    />
+                  );
+                }
+                const path = vertical
+                  ? chartBarPath(offset, plotHeight - length, thickness, length, BAR_RADII[radius], "vertical")
+                  : chartBarPath(0, offset, length, thickness, BAR_RADII[radius], "horizontal");
                 return (
-                  <BlockBar
+                  <Path
                     key={key}
-                    x={offset}
-                    y={plotHeight - length}
-                    width={thickness * (1 - BLOCK_DEPTH)}
-                    height={length}
+                    d={path}
                     fill={fill}
-                    color={color}
-                    shaded={shape === "block"}
                     opacity={opacity}
+                    stroke={entry.outline === true ? color : NO_STROKE}
+                    strokeWidth={entry.outline === true ? 1 : 0}
                   />
                 );
-              }
-              const path = vertical
-                ? chartBarPath(offset, plotHeight - length, thickness, length, BAR_RADII[radius], "vertical")
-                : chartBarPath(0, offset, length, thickness, BAR_RADII[radius], "horizontal");
-              return (
-                <Path
-                  key={key}
-                  d={path}
-                  fill={fill}
-                  opacity={opacity}
-                  stroke={entry.outline === true ? color : NO_STROKE}
-                  strokeWidth={entry.outline === true ? 1 : 0}
-                />
-              );
-            });
-          });
+              });
+            })
+          );
 
-    const leadKey = series.at(0)?.key ?? "";
+    const leadKey = itemAt(
+      series.map((entry): string => entry.key),
+      0,
+      ""
+    );
     const thinLabelStyle = React.useMemo((): ViewStyle | undefined => {
       const base = selected === null ? undefined : labelStyles.at(selected);
       if (shape !== "thin" || base === undefined || selectedDatum === undefined) {
@@ -815,7 +828,7 @@ export const BarChart = React.memo(
                 index={index}
                 label={describeChartDatum(datum, series, formatValue)}
                 selected={selected === index}
-                style={targetStyles.at(index) ?? EMPTY_STYLE}
+                style={itemAt(targetStyles, index, EMPTY_STYLE)}
                 onSelect={select}
               />
             ))}
@@ -893,7 +906,7 @@ export const AreaChart = React.memo(
     const xs = React.useMemo(() => chartPointXs(data.length, plotWidth), [data.length, plotWidth]);
     const yOf = (value: number): number => LINE_INSET + plotHeight - (value / scale.top) * plotHeight;
     const pointsOf = (values: readonly number[]): ChartPoint[] =>
-      values.map((value, index): ChartPoint => ({ x: LINE_INSET + (xs.at(index) ?? 0), y: yOf(value) }));
+      values.map((value, index): ChartPoint => ({ x: LINE_INSET + itemAt(xs, index, 0), y: yOf(value) }));
     const baseline = pointsOf(data.map((): number => 0));
     const slot = data.length > 1 ? plotWidth / (data.length - 1) : plotWidth;
     const targetStyles = React.useMemo(
@@ -956,8 +969,8 @@ export const AreaChart = React.memo(
                 )}
                 {series.map((entry, index): React.JSX.Element => {
                   const color = palette.series[entry.color];
-                  const top = pointsOf(tops.at(index) ?? []);
-                  const bottom = stacked && index > 0 ? pointsOf(tops.at(index - 1) ?? []) : baseline;
+                  const top = pointsOf(itemAt(tops, index, []));
+                  const bottom = stacked && index > 0 ? pointsOf(itemAt(tops, index - 1, [])) : baseline;
                   const strokeWidth = STROKE_WIDTHS[entry.stroke ?? "regular"];
                   const line = chartLinePath(top, curve);
                   return (
@@ -996,7 +1009,7 @@ export const AreaChart = React.memo(
                         }
                         const radius = isSelected ? SELECTED_POINT_RADIUS : POINT_RADIUS;
                         return (
-                          <G key={data.at(position)?.label ?? `point-${point.x.toFixed(1)}`}>
+                          <G key={labelAt(data, position, `point-${point.x.toFixed(1)}`)}>
                             {dots === "glow" ? (
                               <Circle cx={point.x} cy={point.y} r={radius * 2} fill={color} opacity={GLOW_OPACITY} />
                             ) : null}
@@ -1024,7 +1037,7 @@ export const AreaChart = React.memo(
               index={index}
               label={describeChartDatum(datum, series, formatValue)}
               selected={selected === index}
-              style={targetStyles.at(index) ?? EMPTY_STYLE}
+              style={itemAt(targetStyles, index, EMPTY_STYLE)}
               onSelect={select}
             />
           ))}
@@ -1155,6 +1168,7 @@ export const PieChart = React.memo(
                       stroke={padded ? palette.surface : NO_STROKE}
                       dimmed={active === null ? false : active !== slice.key}
                       onPress={toggle}
+                      testID={testID}
                     />
                   );
                 })}
@@ -1181,6 +1195,7 @@ const SliceShape = React.memo(function SliceShape({
   stroke,
   dimmed,
   onPress,
+  testID,
 }: {
   readonly sliceKey: string;
   readonly d: string;
@@ -1188,6 +1203,7 @@ const SliceShape = React.memo(function SliceShape({
   readonly stroke: string;
   readonly dimmed: boolean;
   readonly onPress: (key: string) => void;
+  readonly testID: string | undefined;
 }): React.JSX.Element {
   const handlePress = React.useCallback((): void => {
     onPress(sliceKey);
@@ -1200,6 +1216,7 @@ const SliceShape = React.memo(function SliceShape({
       strokeWidth={stroke === NO_STROKE ? 0 : SLICE_GAP}
       opacity={dimmed ? DIMMED : 1}
       onPress={handlePress}
+      {...(testID === undefined ? {} : { testID: `${testID}-slice-${sliceKey}` })}
     />
   );
 });
@@ -1323,7 +1340,7 @@ export const RadarChart = React.memo(
                 })}
                 {spokes.map((point, index): React.JSX.Element => (
                   <Line
-                    key={data.at(index)?.label ?? `spoke-${point.x.toFixed(1)}`}
+                    key={labelAt(data, index, `spoke-${point.x.toFixed(1)}`)}
                     x1={centre}
                     y1={centre}
                     x2={point.x}
@@ -1354,7 +1371,7 @@ export const RadarChart = React.memo(
                   ? null
                   : corners.map((point, index): React.JSX.Element => (
                       <Circle
-                        key={data.at(index)?.label ?? `corner-${point.x.toFixed(1)}`}
+                        key={labelAt(data, index, `corner-${point.x.toFixed(1)}`)}
                         cx={point.x}
                         cy={point.y}
                         r={POINT_RADIUS}

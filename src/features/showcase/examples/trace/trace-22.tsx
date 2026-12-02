@@ -1,4 +1,5 @@
 import { Trace, TraceLine, TraceStep, type TraceLineStatus } from "@/ui/components/trace";
+import { itemAt } from "@/ui/lib/array";
 import CloudUploadIcon from "lucide-react-native/icons/cloud-upload";
 import GlobeIcon from "lucide-react-native/icons/globe";
 import ImageIcon from "lucide-react-native/icons/image";
@@ -48,10 +49,15 @@ const STEP_LABELS: Readonly<Record<AfterEncodeStep, Readonly<Record<StepState, s
 
 const INITIAL_PROGRESS: readonly number[] = RENDITIONS.map((): number => 0);
 
-function advance(current: readonly number[]): readonly number[] {
+export function advance(current: readonly number[]): readonly number[] {
   return RENDITIONS.map((rendition: Rendition, index: number): number =>
     Math.min(COMPLETE_PERCENT, (current.at(index) ?? 0) + rendition.speed)
   );
+}
+
+/** Where the job is: encoding, then each step after it (`after` of them finished), then done. */
+export function stageOf(encoding: boolean, after: number): Stage {
+  return encoding ? "encode" : (AFTER_ENCODE.at(after) ?? "done");
 }
 
 function RenditionLine({
@@ -84,7 +90,7 @@ export function Trace22Example(): React.JSX.Element {
   // The stage is derived, never stored, so it cannot lag behind the numbers.
   const finished = progress.filter((percent: number): boolean => percent >= COMPLETE_PERCENT).length;
   const encoding = finished < RENDITIONS.length;
-  const stage: Stage = encoding ? "encode" : (AFTER_ENCODE.at(after) ?? "done");
+  const stage = stageOf(encoding, after);
 
   React.useEffect((): (() => void) | undefined => {
     if (stage === "done") {
@@ -128,7 +134,7 @@ export function Trace22Example(): React.JSX.Element {
         onOpenChange={setEncodeOpen}>
         <Trace>
           {RENDITIONS.map((rendition: Rendition, index: number): React.JSX.Element => (
-            <RenditionLine key={rendition.label} rendition={rendition} percent={progress.at(index) ?? 0} />
+            <RenditionLine key={rendition.label} rendition={rendition} percent={itemAt(progress, index, 0)} />
           ))}
         </Trace>
       </TraceStep>

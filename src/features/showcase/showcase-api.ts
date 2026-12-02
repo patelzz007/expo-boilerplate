@@ -17,7 +17,7 @@ export interface ApiProp {
 export interface ApiEntry {
   readonly name: string;
   readonly kind: ApiEntryKind;
-  /** The specifier to import it from, e.g. `@/ui/components/code-block`. */
+  /** The specifier to import it from, e.g. `@workspace/ui-native/components/code-block`. */
   readonly module: string;
   readonly description: string;
   readonly props: readonly ApiProp[];

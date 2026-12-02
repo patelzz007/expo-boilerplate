@@ -12,7 +12,7 @@
 
 ## Notes
 
-- `useFileUpload` is a hook in `@/ui/lib/use-file-upload`; the views are built from the kit's components
+- `useFileUpload` is a hook in `@workspace/ui-native/lib/use-file-upload`; the views are built from the kit's components
 - Pickers' answers are validated with zod; a cancelled pick changes nothing
 
 ## useFileUpload: picking files to upload

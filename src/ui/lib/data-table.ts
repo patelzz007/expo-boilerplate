@@ -89,13 +89,37 @@ export const DEFAULT_DATA_TABLE_LABELS: NativeDataTableLabels = {
   exportCurrentPage: "Current page (CSV)",
   exportCurrentPageDescription: "Exports only the rows visible on this page",
   loadingTableAriaLabel: "Loading table data",
+  filterAll: "All",
+  filterOptionCount: "{label} ({count})",
+  retry: "Try again",
+  densityToggle: "Density",
+  densityCompact: "Compact",
+  densityComfortable: "Comfortable",
+  densitySpacious: "Spacious",
+  clearDateRange: "Clear dates",
+  rowActionPending: "{label}…",
+  rowActionFailed: "{label} failed. Try again",
+  exportDialogTitle: "Export rows",
+  exportDialogFormat: "Format",
+  exportDialogRows: "Rows",
+  exportDialogColumns: "Columns",
+  exportScopeSelected: "Ticked rows ({count})",
+  exportScopeMatching: "Rows that match ({count})",
+  exportScopeAll: "Every row ({count})",
+  exportDialogConfirm: "Export {count} rows",
+  exportDialogCancel: "Cancel",
+  editUndo: "Undo",
+  editRedo: "Redo",
+  cellEditFailed: "Could not save {column}. The old value is back.",
+  detailPanelLabel: "Row details",
+  detailPanelClose: "Close details",
+  detailPanelPrevious: "Previous row",
+  detailPanelNext: "Next row",
   sortedAscending: "sorted ascending",
   sortedDescending: "sorted descending",
   sortHint: "Sorts the rows by this column",
   editCell: "Edit {column}",
   selectNamedRow: "Select {row}",
-  filterAll: "All",
-  retry: "Try again",
   pageSizeTitle: "Rows per page",
   pageSizeOption: "{count} per page",
   pinNamedColumn: "Pin {column}",
@@ -124,11 +148,14 @@ const NumericTextSchema = z
   .trim()
   .regex(/^-?\d+(\.\d+)?$/u);
 
+/** What an edited cell holds: what was typed, as text, a number or a boolean — never empty (`null`), since text is always something. */
+export type DataTableEditedCell = Exclude<DataTableCellScalar, null>;
+
 /**
  * The value an edited cell's `text` stands for, typed like the value it replaces: a number stays a number when the
  * text is one, `true` / `false` stay booleans, and anything else is the text itself.
  */
-export function parseEditedDataTableCell(previous: DataTableCellInput, text: string): DataTableCellScalar {
+export function parseEditedDataTableCell(previous: DataTableCellInput, text: string): DataTableEditedCell {
   const scalar = DataTableCellScalarSchema.safeParse(previous);
   const wasNumber = scalar.success && z.number().safeParse(scalar.data).success;
   if (wasNumber && NumericTextSchema.safeParse(text).success) {

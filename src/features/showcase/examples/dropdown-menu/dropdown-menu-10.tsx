@@ -3,7 +3,7 @@ import { Avatar } from "@/ui/components/avatar";
 import { DropdownMenu, type DropdownMenuItemData } from "@/ui/components/dropdown-menu";
 import * as React from "react";
 
-import { ignorePress } from "../example-support";
+import { ignorePress, lookupOr } from "../example-support";
 
 interface Workspace {
   readonly value: string;
@@ -11,15 +11,21 @@ interface Workspace {
   readonly plan: string;
 }
 
+const ACME: Workspace = { value: "acme", name: "Acme Inc.", plan: "Enterprise" };
+
 const WORKSPACES: readonly Workspace[] = [
-  { value: "acme", name: "Acme Inc.", plan: "Enterprise" },
+  ACME,
   { value: "studio", name: "Studio North", plan: "Pro" },
   { value: "side", name: "Side project", plan: "Free" },
 ];
 
+const WORKSPACE_BY_VALUE: Readonly<Record<string, Workspace>> = Object.fromEntries(
+  WORKSPACES.map((workspace: Workspace): [string, Workspace] => [workspace.value, workspace])
+);
+
 export function DropdownMenu10Example(): React.JSX.Element {
   const [active, setActive] = React.useState("acme");
-  const current = WORKSPACES.find((workspace: Workspace): boolean => workspace.value === active);
+  const current = lookupOr(WORKSPACE_BY_VALUE, active, ACME);
   const items: readonly DropdownMenuItemData<string>[] = [
     ...WORKSPACES.map((workspace: Workspace): DropdownMenuItemData<string> => ({
       value: workspace.value,
@@ -41,8 +47,8 @@ export function DropdownMenu10Example(): React.JSX.Element {
   }, []);
   return (
     <DropdownMenu
-      label={current?.name ?? "Workspace"}
-      leading={<Avatar name={current?.name ?? "W"} imageUrl={null} shape="rounded" size="sm" />}
+      label={current.name}
+      leading={<Avatar name={current.name} imageUrl={null} shape="rounded" size="sm" />}
       items={items}
       onSelect={choose}
     />

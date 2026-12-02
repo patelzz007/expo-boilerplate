@@ -2,7 +2,9 @@ import { Stepper, type StepperStep } from "@/ui/components/stepper";
 import * as React from "react";
 import { Text, View } from "react-native";
 
-const STEPS: readonly StepperStep[] = [
+import { itemAt, type NonEmpty } from "../example-support";
+
+const STEPS: NonEmpty<StepperStep> = [
   { key: "card", title: "Card" },
   { key: "address", title: "Address" },
   { key: "confirm", title: "Confirm" },
@@ -13,7 +15,7 @@ export function Stepper22Example(): React.JSX.Element {
   return (
     <View className="gap-3 rounded-card border border-border p-3">
       <View className="h-24 items-center justify-center">
-        <Text className="font-sans text-body text-muted-foreground">{STEPS.at(step - 1)?.title ?? ""}</Text>
+        <Text className="font-sans text-body text-muted-foreground">{itemAt(STEPS, step - 1).title}</Text>
       </View>
       <Stepper steps={STEPS} value={step} onChange={setStep} variant="bar" completedTone="success" />
     </View>

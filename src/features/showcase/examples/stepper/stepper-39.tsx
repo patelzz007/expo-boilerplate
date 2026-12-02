@@ -9,12 +9,16 @@ import { Pressable, Text, View } from "react-native";
 
 import { Icon, type LucideIcon } from "@/ui/components/icon";
 
-const STEPS: readonly {
+import { itemAt, type NonEmpty } from "../example-support";
+
+interface Step {
   readonly key: string;
   readonly title: string;
   readonly detail: string;
   readonly icon: LucideIcon;
-}[] = [
+}
+
+const STEPS: NonEmpty<Step> = [
   { key: "cart", title: "Cart", detail: "3 items, $129.00", icon: ShoppingCartIcon },
   { key: "shipping", title: "Shipping", detail: "Standard, 3–5 days", icon: TruckIcon },
   { key: "payment", title: "Payment", detail: "Visa •••• 4242", icon: CreditCardIcon },
@@ -22,24 +26,21 @@ const STEPS: readonly {
 ];
 
 function Card({
-  index,
+  step,
+  position,
   active,
   onPick,
 }: {
-  readonly index: number;
+  readonly step: Step;
+  readonly position: number;
   readonly active: number;
   readonly onPick: (step: number) => void;
-}): React.JSX.Element | null {
-  const step = STEPS.at(index);
-  const position = index + 1;
+}): React.JSX.Element {
   const state = stepStateFor(position, active, false);
   const pick = React.useCallback((): void => {
     onPick(position);
   }, [onPick, position]);
   const accessibilityState = React.useMemo(() => ({ selected: state === "active" }), [state]);
-  if (step === undefined) {
-    return null;
-  }
   return (
     <View className="p-1">
       <Pressable
@@ -67,11 +68,11 @@ export function Stepper39Example(): React.JSX.Element {
   return (
     <View className="gap-3">
       <View accessibilityRole="tablist" className="w-60">
-        {STEPS.map((step, index: number): React.JSX.Element => (
-          <Card key={step.key} index={index} active={active} onPick={setActive} />
+        {STEPS.map((step: Step, index: number): React.JSX.Element => (
+          <Card key={step.key} step={step} position={index + 1} active={active} onPick={setActive} />
         ))}
       </View>
-      <Text className="font-sans text-body text-muted-foreground">{STEPS.at(active - 1)?.detail ?? ""}</Text>
+      <Text className="font-sans text-body text-muted-foreground">{itemAt(STEPS, active - 1).detail}</Text>
     </View>
   );
 }

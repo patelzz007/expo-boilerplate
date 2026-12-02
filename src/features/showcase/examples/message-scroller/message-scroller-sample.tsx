@@ -12,13 +12,15 @@ import {
 import * as React from "react";
 import { View } from "react-native";
 
+import { itemAt, type NonEmpty } from "../example-support";
+
 export interface Turn {
   readonly id: string;
   readonly question: string;
   readonly answer: string;
 }
 
-const TOPICS: readonly (readonly [string, string])[] = [
+const TOPICS: NonEmpty<readonly [string, string]> = [
   [
     "How do I invite a teammate?",
     "Open Settings › Members and tap Invite. They get an email with a link that works for 7 days.",
@@ -49,7 +51,7 @@ const TOPICS: readonly (readonly [string, string])[] = [
 export function sampleTurns(count: number, from = 0): readonly Turn[] {
   return Array.from({ length: count }, (_, offset: number): Turn => {
     const index = from + offset;
-    const [question = "", answer = ""] = TOPICS.at(index % TOPICS.length) ?? [];
+    const [question, answer] = itemAt(TOPICS, index % TOPICS.length);
     return { id: `turn-${String(index + 1)}`, question, answer };
   });
 }

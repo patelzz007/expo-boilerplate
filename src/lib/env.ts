@@ -106,6 +106,8 @@ const PortSchema = z.coerce.number().int().min(1).max(MAX_PORT);
 
 /** An `http://` URL WITHOUT a port: its origin, then the rest (`http://10.0.0.9` + `/api`). IPv6 hosts come bracketed. */
 const HTTP_URL_WITHOUT_PORT = /^(?<origin>http:\/\/(?:\[[^\]]+\]|[^/:]+))(?<rest>\/.*)?$/;
+/** The pattern's groups: the origin always, the path when the URL has one. */
+const UrlWithoutPortSchema = z.object({ origin: z.string(), rest: z.string().default("") });
 
 /** An IPv4 address, its four parts by name. */
 const IPV4_PATTERN = /^(?<first>\d{1,3})\.(?<second>\d{1,3})\.(?<third>\d{1,3})\.(?<fourth>\d{1,3})$/;
@@ -271,7 +273,8 @@ function resolveConfiguredApiUrl(configuredUrl: string, raw: RawMobileEnv, allow
   if (!port.ok) {
     return port;
   }
-  return { ok: true, url: `${withoutPort.groups?.origin ?? ""}:${String(port.port)}${withoutPort.groups?.rest ?? ""}` };
+  const { origin, rest } = UrlWithoutPortSchema.parse(withoutPort.groups);
+  return { ok: true, url: `${origin}:${String(port.port)}${rest}` };
 }
 
 /** The API address when one is configured; `null` when it is left empty (this app has no API yet). */

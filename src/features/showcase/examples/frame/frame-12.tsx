@@ -6,7 +6,7 @@ const TITLE = "System Analytics";
 const DESCRIPTION = "Global traffic and usage patterns";
 
 interface Panel {
-  readonly heading: string | null;
+  readonly heading: string;
   readonly text: string;
 }
 
@@ -26,9 +26,7 @@ export function Frame12Example(): React.JSX.Element {
       </FrameHeader>
       {PANELS.map((panel: Panel, position: number): React.JSX.Element => (
         <FramePanel key={`${String(position)}-${panel.text}`} className="gap-1">
-          {panel.heading === null ? null : (
-            <Text className="font-sans-semibold text-label text-foreground">{panel.heading}</Text>
-          )}
+          <Text className="font-sans-semibold text-label text-foreground">{panel.heading}</Text>
           <Text className="font-sans text-label text-muted-foreground">{panel.text}</Text>
         </FramePanel>
       ))}

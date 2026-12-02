@@ -49,8 +49,8 @@ const CHART: readonly CascaderNode[] = [
   ),
 ];
 
-/** The ledger code and the spend, after the name. */
-function CodeAndSpend(node: CascaderNode): React.ReactNode {
+/** The ledger code and the spend, after the name; nothing for a node the ledger has no account for. */
+export function CodeAndSpend(node: CascaderNode): React.ReactNode {
   const account = ACCOUNTS[node.value];
   return account === undefined ? null : (
     <View className="items-end">

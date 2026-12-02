@@ -91,7 +91,7 @@ function Inlines({ inlines, openLink }: InlinesProps): React.JSX.Element {
             );
           case "code":
             return (
-              <Text key={key} className="font-code bg-muted text-foreground">
+              <Text key={key} className="bg-muted font-code text-foreground">
                 {` ${inline.text} `}
               </Text>
             );

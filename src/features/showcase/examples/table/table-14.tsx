@@ -8,7 +8,7 @@ import ArrowUpIcon from "lucide-react-native/icons/arrow-up";
 import * as React from "react";
 import { Text, View } from "react-native";
 
-import { PORTRAITS } from "./table-sample";
+import { portraitOf } from "./table-sample";
 
 type Column = "id" | "title" | "priority" | "assignee" | "status";
 
@@ -124,7 +124,7 @@ const ROWS: readonly TableRow<Column>[] = ISSUES.map((issue: Issue): TableRow<Co
     ),
     assignee: (
       <View className="flex-row items-center gap-2">
-        <Avatar name={issue.assignee} imageUrl={PORTRAITS[issue.assignee] ?? null} size="sm" />
+        <Avatar name={issue.assignee} imageUrl={portraitOf(issue.assignee)} size="sm" />
         <Text numberOfLines={1} className="shrink font-sans text-caption text-foreground">
           {issue.assignee}
         </Text>

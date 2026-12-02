@@ -10,23 +10,22 @@ import { Button } from "@/ui/components/button";
 import { ErrorState } from "@/ui/components/empty";
 import { Icon, type LucideIcon } from "@/ui/components/icon";
 import { IconTile } from "@/ui/components/icon-tile";
+import { mapValue } from "@/ui/lib/map";
 import { useRouter } from "expo-router";
 import * as React from "react";
 import { Linking, Pressable, Text, View, type ScrollViewInstance } from "react-native";
 
 import { Screen } from "../../components/screen";
-import { SHOWCASE_CONTENT } from "./generated/content";
 import { SHOWCASE_FEATURE_INDEX } from "./generated/feature-index";
-import { SHOWCASE_FEATURE_SETS } from "./generated/feature-sets";
 import { showcaseNeighbours, type ShowcaseCatalogItem } from "./showcase-catalog";
 import type { ShowcaseContent, ShowcaseOverview } from "./showcase-content";
-import { MissingShowcaseFeaturesError } from "./showcase-errors";
 import { SHOWCASE_FAMILY_META } from "./showcase-family-meta";
 import { ShowcaseFaq } from "./showcase-faq";
 import type { ShowcaseComponentModule, ShowcaseFeatureSummary } from "./showcase-feature";
 import { ShowcaseFeatureList, type FeatureTarget } from "./showcase-feature-list";
 import { ShowcaseGuidelines } from "./showcase-guidelines";
 import { featureCountLabel } from "./showcase-index-screen";
+import { loadShowcaseContent, loadShowcaseFeatureSet } from "./showcase-loaders";
 import { FeatureSetLoading } from "./showcase-loading";
 import { ShowcaseMarkdown } from "./showcase-markdown";
 import { SHOWCASE_ROUTES } from "./showcase-routes";
@@ -90,7 +89,7 @@ function GuidancePanel({ title, icon, iconColor, items }: GuidancePanelProps): R
 }
 
 /** When to reach for the component, when not to, and what to know first. */
-function Guidance({ overview }: { readonly overview: ShowcaseOverview }): React.JSX.Element {
+export function ShowcaseGuidance({ overview }: { readonly overview: ShowcaseOverview }): React.JSX.Element {
   return (
     <View className="gap-4" testID="showcase-guidance">
       <GuidancePanel title="When to use" icon={CircleCheckIcon} iconColor="accent-success" items={overview.whenToUse} />
@@ -163,19 +162,19 @@ export function ShowcaseComponentScreen({ item, feature }: ShowcaseComponentScre
   const router = useRouter();
   const { key, entry, family } = item;
   const meta = SHOWCASE_FAMILY_META[family.id];
-  const features = SHOWCASE_FEATURE_INDEX.get(entry.slug) ?? [];
+  const features = mapValue(SHOWCASE_FEATURE_INDEX, entry.slug, []);
   const { previous, next } = showcaseNeighbours(key);
   const scrollRef = React.useRef<ScrollViewInstance | null>(null);
   const [target, setTarget] = React.useState<FeatureTarget>({ anchor: feature, request: 0 });
   const goToFeature = React.useCallback((anchor: string): void => {
     setTarget((current: FeatureTarget): FeatureTarget => ({ anchor, request: current.request + 1 }));
   }, []);
-  const loadModule = React.useCallback((): Promise<ShowcaseComponentModule> => {
-    const load = SHOWCASE_FEATURE_SETS.get(entry.slug);
-    return load === undefined ? Promise.reject(new MissingShowcaseFeaturesError(entry.slug)) : load();
-  }, [entry.slug]);
+  const loadModule = React.useCallback(
+    (): Promise<ShowcaseComponentModule> => loadShowcaseFeatureSet(entry.slug),
+    [entry.slug]
+  );
   const loadContent = React.useCallback(
-    (): Promise<ShowcaseContent | null> => SHOWCASE_CONTENT.get(entry.slug)?.() ?? Promise.resolve(null),
+    (): Promise<ShowcaseContent | null> => loadShowcaseContent(entry.slug),
     [entry.slug]
   );
   const { state: module, retry: retryModule } = useLoaded(loadModule);
@@ -218,7 +217,7 @@ export function ShowcaseComponentScreen({ item, feature }: ShowcaseComponentScre
         <Text className="font-sans text-body-lg text-muted-foreground">{entry.description}</Text>
         <Badge label={featureCountLabel(features.length)} className="self-start" />
       </View>
-      {overview === null ? null : <Guidance overview={overview} />}
+      {overview === null ? null : <ShowcaseGuidance overview={overview} />}
       <View className="gap-6">
         <Text accessibilityRole="header" className="font-sans-bold text-h2 text-foreground">
           Examples

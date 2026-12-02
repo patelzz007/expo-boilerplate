@@ -253,9 +253,10 @@ export function fileTypeNameOf(
   // The name spells out a key its label shortens (DOCKERFILE, not DOCK).
   const spelled = resolved.label === undefined ? undefined : resolved.type.toUpperCase();
   const typeName = spelled === undefined ? labels.categories[resolved.category] : labels.typeFile(spelled);
-  const custom = (label ?? "").toUpperCase();
+  const given = label ?? "";
+  const custom = given.toUpperCase();
   return custom !== "" && custom !== resolved.label && custom !== spelled
-    ? labels.labelledType(label ?? "", typeName)
+    ? labels.labelledType(given, typeName)
     : typeName;
 }
 

@@ -24,6 +24,7 @@ import {
   type ViewStyle,
 } from "react-native";
 
+import { itemAt } from "../lib/array";
 import { cn } from "../lib/cn";
 import { Icon } from "./icon";
 
@@ -277,7 +278,7 @@ export const ResizableGroup = React.memo(
         className={cn(resizableGroupVariants({ direction, variant }), className)}>
         {panels
           .map((panel: React.ReactNode, index: number): React.JSX.Element => (
-            <PanelSlot key={`panel-${String(index)}`} size={sizes.at(index) ?? 0}>
+            <PanelSlot key={`panel-${String(index)}`} size={itemAt(sizes, index, 0)}>
               {panel}
             </PanelSlot>
           ))
@@ -292,7 +293,7 @@ export const ResizableGroup = React.memo(
                     kind={handle}
                     length={length}
                     label={`Resize ${panelLabels.at(index) ?? `panel ${String(index + 1)}`} and ${panelLabels.at(index + 1) ?? `panel ${String(index + 2)}`}`}
-                    value={sizes.at(index) ?? 0}
+                    value={itemAt(sizes, index, 0)}
                     onResize={resize}
                     testID={testID === undefined ? undefined : `${testID}-handle-${String(index)}`}
                   />,

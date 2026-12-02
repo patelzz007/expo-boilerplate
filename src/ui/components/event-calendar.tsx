@@ -46,7 +46,9 @@ import {
   type ViewInstance,
   type ViewStyle,
 } from "react-native";
+import { z } from "zod";
 
+import { itemAt } from "../lib/array";
 import { cn } from "../lib/cn";
 import {
   DEFAULT_EVENT_CALENDAR_LABELS,
@@ -161,7 +163,8 @@ const EventChip = React.memo(function EventChip({
   readonly context: EventCalendarRenderContext;
   readonly label: string;
   readonly style?: ViewStyle | undefined;
-  readonly timeLabel?: string | undefined;
+  /** The event's time, under its title (every chip states it). */
+  readonly timeLabel: string;
   readonly renderEvent: EventCalendarProps["renderEvent"];
   readonly onPress: ((occurrence: EventCalendarOccurrence) => void) | undefined;
 }): React.JSX.Element {
@@ -185,11 +188,9 @@ const EventChip = React.memo(function EventChip({
           <Text numberOfLines={1} className="font-sans-medium text-overline text-status-foreground">
             {occurrence.event.title}
           </Text>
-          {timeLabel === undefined ? null : (
-            <Text numberOfLines={1} className="font-sans text-overline text-status-foreground/80">
-              {timeLabel}
-            </Text>
-          )}
+          <Text numberOfLines={1} className="font-sans text-overline text-status-foreground/80">
+            {timeLabel}
+          </Text>
         </>
       )}
     </Pressable>
@@ -260,6 +261,19 @@ const MonthDay = React.memo(function MonthDay({
   );
 });
 
+// A packed time-grid segment always carries its column, span and minutes; the layout type keeps them optional only
+// because month bars share it. Reading them through a caught schema names the stand-in for a field a bar leaves out
+// without a branch that no packed segment can take.
+const SEGMENT_COUNT = z.number().catch(1);
+const SEGMENT_OFFSET = z.number().catch(0);
+
+/** A slot being dragged out down a time column: where the finger went down, where it is, and whether it may book. */
+interface SlotDraft {
+  readonly from: number;
+  readonly to: number;
+  readonly allowed: boolean;
+}
+
 interface TimeColumnProps {
   readonly day: Date;
   readonly resourceId?: string | undefined;
@@ -297,11 +311,7 @@ function TimeColumn({
   className,
 }: TimeColumnProps): React.JSX.Element {
   const [width, setWidth] = React.useState(0);
-  const [draft, setDraft] = React.useState<{
-    readonly from: number;
-    readonly to: number;
-    readonly allowed: boolean;
-  } | null>(null);
+  const [draft, setDraft] = React.useState<SlotDraft | null>(null);
   const handleLayout = React.useCallback((event: LayoutChangeEvent): void => {
     setWidth(event.nativeEvent.layout.width);
   }, []);
@@ -331,13 +341,19 @@ function TimeColumn({
           if (Math.abs(gesture.dy) <= DRAG_SLOP) {
             return;
           }
-          setDraft((current): { readonly from: number; readonly to: number; readonly allowed: boolean } | null => {
-            if (current === null) {
-              return current;
-            }
-            const to = current.from + gesture.dy;
-            return { from: current.from, to, allowed: canSelectSlot?.(slotOf(current.from, to)) ?? true };
-          });
+          // A move follows the grant that started the draft, so there is always one to stretch.
+          setDraft((current): SlotDraft | null =>
+            itemAt(
+              [current]
+                .filter((started): started is SlotDraft => started !== null)
+                .map((started): SlotDraft => {
+                  const to = started.from + gesture.dy;
+                  return { from: started.from, to, allowed: canSelectSlot?.(slotOf(started.from, to)) ?? true };
+                }),
+              0,
+              null
+            )
+          );
         },
         onPanResponderRelease: (event, gesture): void => {
           const from = event.nativeEvent.locationY - gesture.dy;
@@ -383,14 +399,15 @@ function TimeColumn({
         />
       ))}
       {segments.map((segment): React.JSX.Element => {
-        const columns = Math.max(segment.columnCount ?? 1, 1);
-        const span = segment.columnSpan ?? 1;
-        const top = minuteToY(segment.startMin ?? 0, geometry);
-        const bottom = minuteToY(segment.endMin ?? 0, geometry);
+        const columns = Math.max(SEGMENT_COUNT.parse(segment.columnCount), 1);
+        const span = SEGMENT_COUNT.parse(segment.columnSpan);
+        const startMin = SEGMENT_OFFSET.parse(segment.startMin);
+        const top = minuteToY(startMin, geometry);
+        const bottom = minuteToY(SEGMENT_OFFSET.parse(segment.endMin), geometry);
         const style: ViewStyle = {
           top,
           height: Math.max(bottom - top, MIN_EVENT_HEIGHT),
-          left: ((segment.column ?? 0) / columns) * width,
+          left: (SEGMENT_OFFSET.parse(segment.column) / columns) * width,
           width: (span / columns) * width - EVENT_GAP,
         };
         const timeLabel = copy.functions.formatEventTime(
@@ -400,7 +417,7 @@ function TimeColumn({
         );
         return (
           <EventChip
-            key={`${segment.occurrence.key}-${String(segment.startMin ?? 0)}`}
+            key={`${segment.occurrence.key}-${String(startMin)}`}
             occurrence={segment.occurrence}
             context="time"
             label={copy.functions.formatEventAriaLabel(
@@ -609,7 +626,7 @@ export const EventCalendar = React.memo(
     if (view === "month") {
       const weeks = chunkWeeks(days);
       const selectedOccurrences = selectedKey === null ? [] : occurrencesOn(selectedKey);
-      const [firstWeek = []] = weeks;
+      const firstWeek = itemAt(weeks, 0, []);
       body = (
         <View className="gap-3">
           <View className="overflow-hidden rounded-lg border-r border-b border-border">
@@ -624,7 +641,7 @@ export const EventCalendar = React.memo(
               ))}
             </View>
             {weeks.map((week): React.JSX.Element => (
-              <View key={eventCalendarGetDayKey(week.at(0) ?? date, timeZone)} className="flex-row">
+              <View key={eventCalendarGetDayKey(itemAt(week, 0, date), timeZone)} className="flex-row">
                 {week.map((day): React.JSX.Element => {
                   const key = eventCalendarGetDayKey(day, timeZone);
                   const zoned = eventCalendarToZoned(day, timeZone);
@@ -707,7 +724,7 @@ export const EventCalendar = React.memo(
           ? leafResources(resources).map((resource) => ({
               key: resource.id,
               header: resource.title,
-              day: days.at(0) ?? date,
+              day: itemAt(days, 0, date),
               resourceId: resource.id,
             }))
           : days.map((day) => ({
@@ -767,7 +784,7 @@ export const EventCalendar = React.memo(
       body = (
         <View className="flex-row overflow-hidden rounded-lg border border-border">
           <View className="pt-6">
-            <TimeGutter geometry={geometry} timeZone={timeZone} copy={copy} day={days.at(0) ?? date} />
+            <TimeGutter geometry={geometry} timeZone={timeZone} copy={copy} day={itemAt(days, 0, date)} />
           </View>
           {scrollable ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-1">

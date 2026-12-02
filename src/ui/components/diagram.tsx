@@ -10,6 +10,7 @@ import * as React from "react";
 import { ScrollView, Text, View, type LayoutChangeEvent, type ViewInstance } from "react-native";
 import { SvgXml } from "react-native-svg";
 import { useCSSVariable } from "uniwind";
+import { z } from "zod";
 
 import { cn } from "../lib/cn";
 import {
@@ -43,6 +44,11 @@ const CSS_VARIABLES: string[] = DIAGRAM_THEME_VARIABLES.map(([, cssVariable]): s
 
 /** The card's padding on each side, in points (`p-4`): the diagram is fitted to the width inside it. */
 const CARD_PADDING = 16;
+/** Why the renderer could not draw a source: its error's message, or nothing to say when it threw something else. */
+const ERROR_MESSAGE = z
+  .object({ message: z.string() })
+  .transform((error): string => error.message)
+  .catch("");
 
 type Drawn =
   | { readonly kind: "drawn"; readonly svg: string; readonly width: number; readonly height: number }
@@ -82,7 +88,7 @@ export const Diagram = React.memo(
         const result = render(source, { idPrefix, maxWidth: width, responsive: false });
         return { kind: "drawn", svg: resolveDiagramSvg(result.svg, theme), width: result.width, height: result.height };
       } catch (error) {
-        return { kind: "error", reason: error instanceof Error ? error.message : "" };
+        return { kind: "error", reason: ERROR_MESSAGE.parse(error) };
       }
     }, [idPrefix, source, theme, width]);
     const summary = drawn?.kind === "drawn" ? diagramSummary(drawn.svg) : null;

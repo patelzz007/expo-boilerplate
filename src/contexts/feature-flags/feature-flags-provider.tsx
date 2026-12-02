@@ -20,7 +20,10 @@ export interface FeatureFlagsProviderProps {
 }
 
 /** Mount once, at the root of the app (and of a screen rendered in a test). */
-export function FeatureFlagsProvider({ flags = FEATURE_FLAG_DEFAULTS, children }: FeatureFlagsProviderProps): React.JSX.Element {
+export function FeatureFlagsProvider({
+  flags = FEATURE_FLAG_DEFAULTS,
+  children,
+}: FeatureFlagsProviderProps): React.JSX.Element {
   return <FeatureFlagsContext.Provider value={flags}>{children}</FeatureFlagsContext.Provider>;
 }
 
@@ -51,6 +54,6 @@ export interface FeatureFlagGateProps {
 }
 
 /** Renders `children` only while `flag` is on. */
-export function FeatureFlagGate({ flag, fallback = null, children }: FeatureFlagGateProps): React.JSX.Element {
-  return <>{useFeatureFlag(flag) ? children : fallback}</>;
+export function FeatureFlagGate({ flag, fallback = null, children }: FeatureFlagGateProps): React.ReactNode {
+  return useFeatureFlag(flag) ? children : fallback;
 }

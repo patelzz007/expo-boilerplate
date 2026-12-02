@@ -4,6 +4,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/ui/components/tabs";
 import * as React from "react";
 import { Text, View } from "react-native";
 
+import { lookupOr } from "../example-support";
+
 const VARIANTS: readonly { readonly value: FileTypeVariant; readonly label: string }[] = [
   { value: "outline", label: "Outline" },
   { value: "solid", label: "Solid" },
@@ -53,7 +55,7 @@ export function FileType5Example(): React.JSX.Element {
           {GROUPS.map(([category, types]): React.JSX.Element => (
             <View key={category} className="gap-3 border-b border-border py-4">
               <Text className="font-sans-medium text-label text-foreground">
-                {FAMILY_NAMES[category] ?? category}{" "}
+                {lookupOr<string>(FAMILY_NAMES, category, category)}{" "}
                 <Text className="font-sans text-caption text-muted-foreground tabular-nums">
                   {String(types.length)}
                 </Text>

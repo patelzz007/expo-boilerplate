@@ -16,7 +16,7 @@ function PropRow({ prop }: { readonly prop: ApiProp }): React.JSX.Element {
         <Text className="font-code text-body text-foreground">{prop.name}</Text>
         {prop.required ? <Badge label="Required" tone="warning" size="sm" /> : null}
       </View>
-      <Text selectable className="font-code text-code-constant text-caption">
+      <Text selectable className="text-code-constant font-code text-caption">
         {prop.type}
       </Text>
       {prop.defaultValue === null ? null : (
@@ -47,7 +47,7 @@ function EntrySection({ entry }: { readonly entry: ApiEntry }): React.JSX.Elemen
         <Text className="font-sans text-body text-foreground">{entry.description}</Text>
       )}
       {entry.signature === null ? null : (
-        <Text selectable className="font-code text-code-function text-caption">
+        <Text selectable className="text-code-function font-code text-caption">
           {entry.signature}
         </Text>
       )}

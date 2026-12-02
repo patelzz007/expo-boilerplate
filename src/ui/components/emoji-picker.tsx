@@ -43,6 +43,7 @@ import {
   type ListViewToken,
 } from "react-native";
 
+import { itemAt } from "../lib/array";
 import { cn } from "../lib/cn";
 import {
   EMOJI_PICKER_CATEGORIES,
@@ -476,7 +477,7 @@ export const EmojiPickerPanel = React.memo(
     const layouts = React.useMemo(() => rowLayoutsOf(rows), [rows]);
     const getItemLayout = React.useCallback(
       (_rows: ArrayLike<GridRow> | null | undefined, index: number): RowLayout =>
-        layouts.at(index) ?? { length: ROW_HEIGHT, offset: 0, index },
+        itemAt(layouts, index, { length: ROW_HEIGHT, offset: 0, index }),
       [layouts]
     );
     const chosenEmoji = React.useMemo(
@@ -508,10 +509,15 @@ export const EmojiPickerPanel = React.memo(
     const showSection = React.useCallback(
       (id: string): void => {
         setActiveSection(id);
-        const index = rows.findIndex((row: GridRow): boolean => row.kind === "heading" && row.section === id);
-        if (index >= 0) {
-          listRef.current?.scrollToIndex({ index, animated: false });
-        }
+        // Every tab's section has its heading row in the list (tabs hide while searching).
+        rows
+          .flatMap((row: GridRow, index: number): number[] =>
+            row.kind === "heading" && row.section === id ? [index] : []
+          )
+          .slice(0, 1)
+          .forEach((index: number): void => {
+            listRef.current?.scrollToIndex({ index, animated: false });
+          });
       },
       [rows]
     );
@@ -521,11 +527,14 @@ export const EmojiPickerPanel = React.memo(
       rowsRef.current = rows;
     }, [rows]);
     const followScroll = React.useCallback(({ viewableItems }: { readonly viewableItems: ListViewToken[] }): void => {
-      const [first] = viewableItems;
-      const row = first?.index === undefined ? undefined : rowsRef.current.at(first.index);
-      if (row !== undefined) {
-        setActiveSection(row.section);
-      }
+      // The first row in view names the section; the list reports nothing at all while none is.
+      viewableItems.slice(0, 1).forEach((token): void => {
+        rowsRef.current
+          .filter((_row: GridRow, position: number): boolean => position === token.index)
+          .forEach((row: GridRow): void => {
+            setActiveSection(row.section);
+          });
+      });
     }, []);
     const renderRow = React.useCallback(
       ({ item }: ListRenderItemInfo<GridRow>): React.JSX.Element => {
@@ -594,7 +603,7 @@ export const EmojiPickerPanel = React.memo(
           {hideSkinTones ? null : (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${labels.skinTone}: ${labels.skinTones.at(skinTone) ?? ""}`}
+              accessibilityLabel={`${labels.skinTone}: ${itemAt(labels.skinTones, skinTone, "")}`}
               accessibilityState={toneButtonState}
               onPress={toggleTones}
               className={emojiPickerTabVariants({ active: tonesOpen })}>
@@ -611,7 +620,7 @@ export const EmojiPickerPanel = React.memo(
               <ToneChoice
                 key={tone}
                 tone={tone}
-                label={labels.skinTones.at(tone) ?? String(tone)}
+                label={itemAt(labels.skinTones, tone, String(tone))}
                 chosen={tone === skinTone}
                 onChoose={chooseTone}
               />
@@ -648,6 +657,7 @@ export const EmojiPickerPanel = React.memo(
               getItemLayout={getItemLayout}
               onViewableItemsChanged={followScroll}
               viewabilityConfig={VIEWABILITY_CONFIG}
+              testID={testID === undefined ? undefined : `${testID}-grid`}
               keyboardShouldPersistTaps="handled"
               ListEmptyComponent={
                 <Text className="py-6 text-center font-sans text-body text-muted-foreground">{labels.noResults}</Text>
