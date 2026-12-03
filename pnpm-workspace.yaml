@@ -6,6 +6,12 @@ allowBuilds:
   "@parcel/watcher": false
   esbuild: false
 
+# Agent skills a dependency ships (pnpm's `permissions`): denied, as in the starter kit. The repository's own
+# instructions are the agent's; a package must not add to them through an install.
+permissions:
+  "@tanstack/react-table":
+    skills: false
+
 minimumReleaseAgeExclude:
   - '@expo/cli@58.1.17'
   - '@expo/config-plugins@58.0.11'

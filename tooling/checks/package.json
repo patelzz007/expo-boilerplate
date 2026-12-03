@@ -1,0 +1,5 @@
+{
+	"//": "The git hooks', ci:local's and test:e2e's tooling are ES modules run by Node (`node file.ts`); the app around them is CommonJS for Metro and Jest. No name: not a package of its own.",
+	"private": true,
+	"type": "module"
+}

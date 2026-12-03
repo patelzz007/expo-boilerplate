@@ -1,17 +1,36 @@
-# Opens the boilerplate in Expo Go from this machine's Metro and makes sure it is signed in. A signed-out
-# app signs in with the "Super Admin" demo login (there is no API: it starts a local demo session).
+# Opens the boilerplate and makes sure it is signed in. A signed-out app signs in with the "Super Admin" demo
+# login (there is no API: it starts a local demo session). Two ways to run it:
+# - in Expo Go from this machine's Metro (`pnpm e2e:device`, EXPO_GO=true): Expo Go opens Metro's link;
+# - as the installed release APK (`pnpm test:e2e` and the nightly, EXPO_GO=false): the app itself launches, its
+#   bundle inside it, built with EXPO_PUBLIC_SHOW_DEMO_ACCOUNT=true for the demo login.
 appId: ${APP_ID}
 ---
 - launchApp:
     stopApp: false
-- openLink:
-    link: "exp://127.0.0.1:${METRO_PORT}"
-    autoVerify: false
+- runFlow:
+    when:
+      true: ${EXPO_GO == 'true'}
+    commands:
+      - openLink:
+          link: "exp://127.0.0.1:${METRO_PORT}"
+          autoVerify: false
 # The first open bundles the app in Metro: give it time.
 - extendedWaitUntil:
     visible:
-      id: "app-header|sign-in-email"
+      id: "app-header|sign-in-email|onboarding"
     timeout: 120000
+# A fresh install (the release APK on a new emulator) opens on onboarding first; a phone in use finished it long
+# ago. Skipped, as the starter kit's flows do.
+- runFlow:
+    when:
+      visible:
+        id: "onboarding"
+    commands:
+      - tapOn: "^Skip$"
+      - extendedWaitUntil:
+          visible:
+            id: "sign-in-email"
+          timeout: 20000
 - runFlow:
     when:
       visible:

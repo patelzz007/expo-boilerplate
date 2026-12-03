@@ -5,8 +5,9 @@ tags: [smoke]
 ---
 - runFlow: subflows/signed-in.yaml
 # The tab by its id, never by "Home": Android's own navigation bar has a Home button with that label, and
-# pressing it sends the app to the background (the 2026-11-21 nightly).
+# pressing it sends the app to the background (the 2026-11-21 nightly). Home's tab is the `(home)` group
+# (src/features/navigation/app-tabs.ts); an id is a regular expression, so its brackets are escaped.
 - tapOn:
-    id: "tab-index"
+    id: 'tab-\(home\)'
 - assertVisible:
     id: "home-highlights"

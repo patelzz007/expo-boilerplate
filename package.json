@@ -2,15 +2,22 @@
   "name": "hello-world",
   "version": "1.0.0",
   "main": "index.ts",
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "android": "expo start --android --clear",
     "ios": "expo start --ios --clear",
     "start": "expo start --clear",
     "prebuild": "expo prebuild",
-    "lint": "oxfmt --check \"**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}\" && oxlint",
+    "lint": "node tooling/checks/run-suites/cli.ts lint",
     "format": "oxfmt \"**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}\" && oxlint --fix",
-    "typecheck": "tsrs --noEmit",
-    "test": "jest",
+    "typecheck": "node tooling/checks/run-suites/cli.ts typecheck",
+    "test": "node tooling/checks/run-suites/cli.ts test",
+    "test:e2e": "node tooling/checks/mobile-e2e/cli.ts",
+    "ci:local": "node tooling/checks/ci-local/cli.ts",
+    "prepare": "husky",
     "tokens:generate": "tsx scripts/generate-tokens.ts",
     "routes:generate": "tsx scripts/generate-route-types.ts",
     "routes:check": "tsx scripts/generate-route-types.ts --check",
@@ -86,9 +93,12 @@
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.3",
+    "@vitest/coverage-v8": "5.1.2",
     "babel-plugin-react-compiler": "1.0.0",
+    "husky": "9.1.7",
     "jest": "^30.5.2",
     "jest-expo": "~58.0.16",
+    "lint-staged": "17.6.3",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
@@ -97,7 +107,8 @@
     "tailwindcss": "^4.3.5",
     "tsrs": "7.1.0-beta.tsrs7",
     "tsx": "^4.23.15",
-    "typescript": "~7.0.2"
+    "typescript": "~7.0.2",
+    "vitest": "5.1.2"
   },
   "private": true,
   "expo": {

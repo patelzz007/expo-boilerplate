@@ -23,6 +23,20 @@ const MOCK_HYGIENE = { clearMocks: true, restoreMocks: true };
 
 /** @type {import("jest").Config} */
 module.exports = {
+  // `pnpm test` measures (`jest --coverage`), as the starter kit's apps/mobile does: the summary is what the git hooks'
+  // dashboard shows. Tests in `__tests__/` are not source; the scripts count by their logic (scripts/lib), not their
+  // command-line entry points. No floor yet: a file no test loads can't be instrumented with the app's Babel config
+  // (Jest prints "Failed to collect coverage" for it) and is left out of the totals, so they read high until those
+  // files have tests (docs/history → 2026-12-03).
+  coverageReporters: ["text-summary"],
+  collectCoverageFrom: [
+    "src/**/*.{ts,tsx}",
+    "config-plugins/*.ts",
+    "build-env/*.ts",
+    "scripts/lib/**/*.ts",
+    "!**/__tests__/**",
+    "!**/*.d.ts",
+  ],
   projects: [
     {
       displayName: "app",

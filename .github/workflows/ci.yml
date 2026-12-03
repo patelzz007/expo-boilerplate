@@ -1,0 +1,41 @@
+# .github/workflows/ci.yml — the quick steps of tooling/checks/check-plan.ts (CI_STEPS): the very commands
+# `pnpm ci:local` runs on a laptop, and the pre-push hook runs before a push. The device step (release APK, Android
+# emulator, Maestro) is too slow for every push: it runs nightly (mobile-nightly.yml).
+# tooling/checks/__tests__/check-plan.test.ts fails when these files and the plan drift apart.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "26.13.1"
+
+jobs:
+  quality:
+    name: Lint, typecheck, unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Lint
+        run: pnpm lint
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Unit tests
+        run: pnpm test

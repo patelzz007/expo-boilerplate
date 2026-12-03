@@ -164,9 +164,11 @@ then restart Expo (`pnpm start`), or rebuild an installed app. Building an APK, 
 | `pnpm start` | Start Metro (always with `--clear`) |
 | `pnpm android` / `pnpm ios` | Start Metro and open the app on a device or simulator |
 | `pnpm format` | Format with oxfmt (sorts Tailwind classes), then `oxlint --fix` |
-| `pnpm lint` | Format check, then type-aware oxlint — must report zero warnings |
-| `pnpm typecheck` | `tsrs --noEmit` |
-| `pnpm test` | jest-expo test suite |
+| `pnpm lint` | Format check, type-aware oxlint (zero warnings), the generated routes and showcase are fresh, Expo SDK versions aligned |
+| `pnpm typecheck` | `tsrs --noEmit`: the app, then the tooling |
+| `pnpm test` | jest-expo test suite (with coverage), then the tooling's Vitest suite |
+| `pnpm test:e2e` | The Maestro flows against a release build on an Android emulator (boots one when none is running); `-- --skip-build` reuses the last APK |
+| `pnpm ci:local` | Every CI step on this machine, on a live dashboard (`--skip-e2e`, `--e2e-only`, `--only lint,test`) |
 | `pnpm tokens:generate` | Rebuild `src/styles/tokens.css` and launch colours from `src/tokens/` |
 | `pnpm prebuild` | Generate the native `ios/` and `android/` projects |
 | `pnpm e2e:device` | The Maestro flows in `.maestro/` (sign in, inbox, settings, QR scanner) on a connected phone or emulator, in Expo Go. Start Metro first with `pnpm start --port 8082` (or set `METRO_PORT`); extra Maestro options go after `--` |
@@ -228,13 +230,19 @@ Tests sit next to the code in `__tests__/` folders. `jest.setup.ts` mocks only n
 Every change must pass, in order:
 
 ```bash
-pnpm run lint                    # zero errors, zero warnings
-pnpm run typecheck               # zero errors
-pnpm run test                    # all green
-pnpm exec expo install --check   # Expo SDK versions aligned
+pnpm format       # then:
+pnpm lint         # zero errors and warnings; routes, showcase and Expo SDK versions checked too
+pnpm typecheck    # zero errors
+pnpm test         # all green
+pnpm test:e2e     # the device flows on an emulator
+pnpm ci:local     # every CI step again, on the dashboard
 ```
 
 Disabling a rule, `@ts-ignore`, casts and skipped tests are not accepted ways to pass the gate.
+
+**One plan, three places.** `tooling/checks/check-plan.ts` lists the steps. GitHub runs lint, typecheck and the unit tests on every pull request and push to `main` (`.github/workflows/ci.yml`) and the device flows every night or on demand (`mobile-nightly.yml`); `pnpm ci:local` runs them all on your machine; the git hooks run the quick ones (`git commit`: format and lint the staged files; `git push`: lint, typecheck, unit tests). A test fails if the workflows and the plan drift apart.
+
+The hooks and `ci:local` show a live dashboard, the same as the starter kit's: each step, the time left, test files as they finish, passed and failed counts, and coverage (statements, branches, functions, lines). Keys `1`–`7` switch views (Live, Packages, Slowest, Problems, Log, Changes, Coverage); `?` lists the rest. Logs and timings go to `.artifacts/ci/`.
 
 ### Device tests (Maestro)
 
@@ -244,6 +252,8 @@ The flows drive the app the way a person would, in Expo Go on a phone or emulato
 pnpm start --port 8082   # terminal 1: Metro, on a port of its own
 pnpm e2e:device          # terminal 2: links the phone to that port (adb reverse), then runs the flows
 ```
+
+`pnpm test:e2e` runs the same flows without Metro or Expo Go: it builds a release APK as an internal test build (`EXPO_PUBLIC_SHOW_DEMO_ACCOUNT=true`, for the demo login), installs it on an emulator (the one running, or it boots one headless and shuts it down after; `ANDROID_AVD` picks which) and runs the flows there. It never uses a phone on USB. It needs the Android SDK, Java 17 and Maestro; the nightly workflow runs the same command.
 
 Needs Maestro (`brew install mobile-dev-inc/tap/maestro`) and Expo Go on the device. If Maestro's install fails with "INSTALL_FAILED_VERIFICATION_FAILURE", install its server app once with `adb install -r -t maestro-server.apk` (unzipped from `$(brew --prefix maestro)/libexec/lib/maestro-client.jar`).
 

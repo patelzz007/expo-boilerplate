@@ -1,0 +1,77 @@
+# .github/workflows/mobile-nightly.yml — every night (and on demand), the device step of tooling/checks/check-plan.ts:
+# `pnpm test:e2e` builds the release APK (an internal test build with the demo login), installs it on an Android
+# emulator and runs the Maestro flows (.maestro/) the way a person would, as the starter kit's mobile nightly does.
+# The same command runs on a laptop (it boots an emulator there when none is running).
+name: Mobile nightly
+
+on:
+  schedule:
+    # 19:30 UTC: 03:30 in Malaysia, when no one is merging.
+    - cron: "30 19 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-nightly
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "26.13.1"
+  MAESTRO_VERSION: "2.12.1"
+
+jobs:
+  android:
+    name: Android emulator (Maestro flows)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Set up Java (the Android build)
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL --retry 3 "https://get.maestro.mobile.dev" -o "$RUNNER_TEMP/install-maestro.sh"
+          MAESTRO_VERSION="$MAESTRO_VERSION" bash "$RUNNER_TEMP/install-maestro.sh"
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Allow the emulator hardware acceleration (KVM)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build, install and run the flows on an emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            mkdir -p .artifacts/ci
+            pnpm test:e2e -- --format junit --output .artifacts/ci/maestro-report.xml
+
+      - name: Upload the Maestro report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: mobile-nightly-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .artifacts/ci/
+            ~/.maestro/tests/
+          if-no-files-found: warn
+          retention-days: 14

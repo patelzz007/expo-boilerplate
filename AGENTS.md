@@ -94,13 +94,15 @@ Here, only the mobile app exists, so read them through this mapping:
 Run after your **last** edit, from the repository root:
 
 ```bash
-pnpm run lint                    # oxfmt --check, then oxlint (type-aware) — zero errors, zero warnings
-pnpm run typecheck               # tsrs --noEmit — zero errors
-pnpm run test                    # jest-expo — all green
-pnpm exec expo install --check   # Expo SDK package versions aligned
+pnpm run format      # oxfmt (with Tailwind class sorting), then oxlint --fix
+pnpm run lint        # oxfmt --check, oxlint (type-aware, zero errors and warnings), routes + showcase fresh, expo install --check
+pnpm run typecheck   # tsrs --noEmit, the app then tooling/checks — zero errors
+pnpm run test        # jest-expo (with coverage), then tooling/checks' Vitest — all green
+pnpm run test:e2e    # the Maestro flows on a release build, Android emulator
+pnpm run ci:local    # every step of CI (tooling/checks/check-plan.ts) again
 ```
 
-`pnpm run format` applies oxfmt (with Tailwind class sorting) and `oxlint --fix`.
+The steps are listed once in `tooling/checks/check-plan.ts`: GitHub (`.github/workflows/ci.yml`, `mobile-nightly.yml`), `pnpm ci:local` and the git hooks all run that list.
 
 - If any command fails, fix the root cause and re-run **all** of them. A green run followed by more edits
   no longer counts.

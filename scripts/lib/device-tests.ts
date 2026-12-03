@@ -32,9 +32,22 @@ export function metroPortOf(environment: Environment): number {
   return port === undefined ? DEFAULT_METRO_PORT : PortSchema.parse(port);
 }
 
-/** `maestro test`'s arguments: the flows folder, the app and port every flow reads, then the caller's own. */
+/**
+ * `maestro test`'s arguments: the flows folder, the app and port every flow reads, that the app runs in Expo Go
+ * (.maestro/subflows/signed-in.yaml opens Metro's link only then), then the caller's own.
+ */
 export function maestroArgs(port: number, extra: readonly string[]): string[] {
-  return ["test", ".maestro", "-e", `APP_ID=${EXPO_GO_APP_ID}`, "-e", `METRO_PORT=${String(port)}`, ...extra];
+  return [
+    "test",
+    ".maestro",
+    "-e",
+    `APP_ID=${EXPO_GO_APP_ID}`,
+    "-e",
+    `METRO_PORT=${String(port)}`,
+    "-e",
+    "EXPO_GO=true",
+    ...extra,
+  ];
 }
 
 /** What Maestro is told on top of the caller's environment: no anonymous analytics, no upsell notices. */

@@ -191,9 +191,10 @@ export default defineConfig({
       // The env boundary: `process.env` is read ONLY by src/lib/env.ts (the app's configuration: Metro inlines
       // EXPO_PUBLIC_* at build time, and only for literal `process.env.EXPO_PUBLIC_…` reads) and by
       // build-env/app-config-env.ts (the build's, which app.config.ts reads on the build machine), both validated
-      // with zod. The Node scripts (scripts/**) are developer tooling, whose environment is their input.
+      // with zod. The Node scripts (scripts/**, and tooling/checks/**: the git hooks', ci:local's and test:e2e's) are
+      // developer tooling, whose environment is their input.
       files: ["**/*.ts", "**/*.tsx"],
-      excludeFiles: ["src/lib/env.ts", "build-env/app-config-env.ts", "scripts/**"],
+      excludeFiles: ["src/lib/env.ts", "build-env/app-config-env.ts", "scripts/**", "tooling/checks/**"],
       rules: {
         "eslint/no-restricted-properties": [
           "error",
@@ -258,13 +259,17 @@ export default defineConfig({
     {
       // The token generator's file writer and its checks run on Node (`pnpm run tokens:generate`), not Hermes,
       // as does the type-scale check, which reads the app's source files (Jest on Node, never in the bundle), and the
-      // test helpers' checks that read the test files (each shard has its file; every query client is disposed).
+      // test helpers' checks that read the test files (each shard has its file; every query client is disposed), the
+      // check that reads the Maestro flows (each tab id they tap exists), and
+      // the git hooks', ci:local's and test:e2e's tooling (tooling/checks).
       files: [
         "scripts/**",
+        "tooling/checks/**",
         "src/tokens/generator/__tests__/**",
         "src/ui/lib/__tests__/type-scale.test.ts",
         "test/__tests__/shards.test.ts",
         "test/__tests__/query-clients.test.ts",
+        "test/__tests__/maestro-tab-ids.test.ts",
       ],
       env: { node: true },
       rules: { "eslint/no-restricted-imports": "off" },

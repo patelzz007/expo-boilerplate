@@ -24,6 +24,8 @@ describe("device tests", () => {
       `APP_ID=${EXPO_GO_APP_ID}`,
       "-e",
       "METRO_PORT=8082",
+      "-e",
+      "EXPO_GO=true",
       "--include-tags",
       "smoke",
     ]);

@@ -22,6 +22,10 @@ expo-env.d.ts
 modules/*/android/build/
 modules/*/android/.gradle/
 
+# The git hooks' and ci:local's logs and timings (tooling/checks), and Jest's coverage output
+/.artifacts
+/coverage
+
 # macOS
 .DS_Store
 
