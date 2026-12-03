@@ -26,8 +26,8 @@ export interface LiveDashboardOptions {
 const FRAME_INTERVAL_MS = 100;
 const DEFAULT_WIDTH = 80;
 const DEFAULT_HEIGHT = 24;
-/** Past this a wide terminal only adds empty space between the columns. */
-const MAX_WIDTH = 140;
+/** Past this a wide terminal only adds empty space between the columns. From 132 the live view has its package board beside the stream (panels.ts). */
+const MAX_WIDTH = 200;
 export class LiveDashboard {
   private readonly _options: LiveDashboardOptions;
   private readonly _screen: Screen;
@@ -84,6 +84,7 @@ export class LiveDashboard {
       tint: this._options.tint,
       nowMs,
       spinner: spinnerAt(this._frame),
+      history: this._options.history,
     };
     return buildPanel(this._state, data, context);
   }

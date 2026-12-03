@@ -34,6 +34,13 @@ as `error-messages.ts`, `device-runtime.ts`). Jest can't instrument them with th
 out of the totals ("Failed to collect coverage"), so the reported 98 % reads high. A coverage floor waits until they
 have tests.
 
+## Round 27: the package board beside the Live stream
+
+Synced from the starter kit (its `docs/history/PROGRESS-2026-11-24.md`, Round 27): from 132 columns the Live view
+shows a board of every suite beside the file stream (bar against the last green run's file count, files, S/B/F/L,
+time, slowest files below), and the dashboard uses up to 200 columns instead of 140. The history file now keeps each
+suite's file count (`packageFiles`).
+
 ## Machine note
 
 The `Medium_Phone_API_36.1` emulator on the owner's Mac has no free internal storage ("Requested internal only, but

@@ -242,7 +242,7 @@ Disabling a rule, `@ts-ignore`, casts and skipped tests are not accepted ways to
 
 **One plan, three places.** `tooling/checks/check-plan.ts` lists the steps. GitHub runs lint, typecheck and the unit tests on every pull request and push to `main` (`.github/workflows/ci.yml`) and the device flows every night or on demand (`mobile-nightly.yml`); `pnpm ci:local` runs them all on your machine; the git hooks run the quick ones (`git commit`: format and lint the staged files; `git push`: lint, typecheck, unit tests). A test fails if the workflows and the plan drift apart.
 
-The hooks and `ci:local` show a live dashboard, the same as the starter kit's: each step, the time left, test files as they finish, passed and failed counts, and coverage (statements, branches, functions, lines). Keys `1`–`7` switch views (Live, Packages, Slowest, Problems, Log, Changes, Coverage); `?` lists the rest. Logs and timings go to `.artifacts/ci/`.
+The hooks and `ci:local` show a live dashboard, the same as the starter kit's: each step, the time left, test files as they finish, passed and failed counts, and coverage (statements, branches, functions, lines). Keys `1`–`7` switch views (Live, Packages, Slowest, Problems, Log, Changes, Coverage); `?` lists the rest. From 132 columns, Live puts a board of every suite (bar, files, coverage, time) beside the file stream. Logs and timings go to `.artifacts/ci/`.
 
 ### Device tests (Maestro)
 
